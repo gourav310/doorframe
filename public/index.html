@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<!-- Required. Without it Android WebView applies a 980px layout viewport and every
+     authored pixel is wrong by ~40%. See DESIGN-GUIDELINES.md §9. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doorframe</title>
+
+<!-- Runs before first paint. Two jobs, both of which must happen with no reflow:
+     stamp the theme (no flash of the wrong palette) and set the fit transform
+     (no flash of an unscaled 1366px stage). Kept deliberately tiny and dependency-free;
+     if it throws, the CSS defaults below still render a readable page. -->
+<script>
+(function () {
+  var d = document.documentElement;
+  var q = String(window.location.search || '');
+  var out = { theme: null, source: 'default', dev: /[?&]dev=1/.test(q) };
+
+  var m = /[?&]theme=(light|dark|auto)/.exec(q);
+  if (m) { out.theme = m[1]; out.source = 'url'; }
+
+  if (!out.theme) {
+    try {
+      var t = window.localStorage.getItem('doorframe.theme');
+      if (t === 'light' || t === 'dark' || t === 'auto') { out.theme = t; out.source = 'stored'; }
+    } catch (e) { /* WebView throws outright when storage is disabled */ }
+  }
+
+  if (!out.theme) { out.theme = 'dark'; out.source = 'default'; }
+
+  out.effective = out.theme;
+  if (out.theme === 'auto') {
+    var n = new Date();
+    var h = n.getHours() + n.getMinutes() / 60;
+    out.effective = (h >= 7 && h < 19.5) ? 'light' : 'dark';
+  }
+
+  d.setAttribute('data-theme', out.effective);
+  if (out.dev) { d.setAttribute('data-dev', '1'); }
+
+  // Fit transform, pre-paint. The main script updates the same three custom
+  // properties on resize -- one source of truth, no second transform.
+  var vw = window.innerWidth || 960;
+  var vh = window.innerHeight || 540;
+  var k = Math.min(vw / 960, vh / 540);
+  d.style.setProperty('--k', String(k));
+  d.style.setProperty('--tx', Math.round((vw - 960 * k) / 2) + 'px');
+  d.style.setProperty('--ty', Math.round((vh - 540 * k) / 2) + 'px');
+
+  window.__df = out;
+})();
+</script>
+
+<style>
+/* ============================================================================
+   TOKENS -- the only place a hex value may appear.
+   Every pair below is machine-verified by tools/contrast.py against the 7:1
+   text / 10:1 glance floors in DESIGN-GUIDELINES.md §4. Do not hand-edit a
+   colour without re-running that script.
+   ========================================================================= */
+:root {
+  /* The dark neutrals are warm-biased, not neutral-grey. Two reasons, and the
+     second is the load-bearing one: an amber accent on blue-grey neutrals fights
+     itself, AND §4 says blues darken and shift most on this TN panel while warm
+     tones hold up best. The prettier choice and the panel-correct choice are the
+     same choice here. Every pair re-verified by tools/contrast.py. */
+  --surface:        #0D0B09;
+  --surface-raised: #1A1714;
+  /* Recessed surface and its edge. The clock deliberately uses NEITHER -- at
+     1.60:1 they do not survive the panel (see the clock block). Kept because
+     they are verified and later views may want a panel; delete if nothing does. */
+  --surface-sunken: #070605;
+  --tile-edge:      #3A342C;
+  --ink:            #ECE7E0;
+  --ink-dim:        #ABA49B;
+  --accent:         #FFB000;
+  --line:           #2C2823;
+  /* The hero is its own semantic role, not a reuse of --accent. Amber cannot
+     carry it in the light theme: an amber dark enough to clear 10:1 against a
+     mid-light ground is effectively black, so light swaps it for ink. */
+  --time:           #FFB000;
+
+  /* Derived from apparent size, not chosen. At this basis 1 px = 0.5535 mm on
+     the panel, so a cap height subtending the 20 arc-minutes §3 asks for needs
+     54px at 3.5 m and 24px at 1.5 m. Those two numbers anchor the scale; there
+     is no padding factor any more because k is 1. */
+  --fs-hero:    225px;   /* cap  85mm -  84' at 3.5m */
+  --fs-display: 112px;   /* cap  43mm -  42' at 3.5m */
+  --fs-title:    72px;   /* cap  27mm -  27' at 3.5m */
+  --fs-body:     54px;   /* cap  20mm -  20' at 3.5m - the floor for anything
+                            that must be read from across the room */
+  --fs-label:    32px;
+  --fs-micro:    24px;   /* cap   9mm -  21' at 1.5m - close range only */
+
+  /* Measured, not assumed: the ?dev=1 viewport frame was fully visible on all
+     four edges on the real panel, so there is no overscan to defend against.
+     Reduced from 3% to 1.5%, which still contains the burn-in drift. */
+  --safe-x: 14px;
+  --safe-y: 8px;
+
+  /* Exceeds --fs-hero deliberately: §2 says type must be far larger than feels
+     right on a laptop. 101mm of cap height, subtending 100 arc-minutes at 3.5 m
+     -- five times the comfort threshold. Four slots plus the separator occupy
+     844px of the 932px safe width, leaving room for the drift. */
+  --fs-clock: 267px;
+  --fs-slot:  188px;   /* 0.701em at --fs-clock -- Archivo's tabular advance */
+  --fs-boardrow: 44px; /* the date. cap 17mm, 16' at 3.5m -- readable from ~2.9m,
+                          which is right for something not glance-critical. */
+
+  /* Fallbacks. If the head script never runs, the stage renders at 1:1 --
+     slightly clipped on a 1280px viewport, but content sits inside the safe
+     area so it stays readable. Degraded, never blank. */
+  --k:  1;
+  --tx: 0px;
+  --ty: 0px;
+}
+
+html[data-theme="light"] {
+  --surface:        #DCD8D0;
+  --surface-raised: #CBC6BC;
+  --ink:            #171512;
+  --ink-dim:        #332D26;
+  --accent:         #3B1C00;
+  --line:           #B4AFA4;
+  --surface-sunken: #CFC9BF;
+  --tile-edge:      #ADA79C;
+  --time:           #171512;
+}
+
+/* Palette and output level are separate concerns (§5). Nothing sets this
+   automatically in v1 -- the hook exists, the schedule is deferred. */
+html[data-dim="true"] { filter: brightness(0.55); }
+
+/* Archivo 800 / width 112, instanced to a static axis so old Chromium never
+   needs variable-font support, subset to the 38 glyphs this page uses with tabular figures kept, and
+   inlined. 2.7 KB. Inlined rather than linked because a linked font fails in
+   exactly the scenario that matters -- power back, WiFi still down -- and
+   returns a fallback face with a broken layout. Roboto stays behind it: if this
+   never parses, the page degrades to the system font and nothing blanks.
+   NOT YET VERIFIED ON THE STB. See DESIGN-GUIDELINES.md §3. */
+@font-face {
+  font-family: "Archivo";
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url(data:font/woff2;base64,d09GMgABAAAAAAukAA8AAAAAF4wAAAtJAAIAQgAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBxOBmA/U1RBVEwAVBEICqIYmzUBNgIkA4FIC2YABCAFhBoHIBu8EqOilK8WKP7iwKZTF7yNDpo+46JoFWJZZ4i3zssFikf0QZzwBBcsw1Tn59FvVj/QuX93W+AibnFw4qAwsK28lb/WrfxBKv9xTX9a/i8ZECtgNaELwMLn5tqzHZCbYskOhdqO57+/2Hn3fVlZtLWwgBbCJC5dhkgTjGr6U3Pb162KVew6JWikrRWoXBfRqeOaC02S/7eW2vkh3A2QOkAVEI5RqBizdDA3IZoQTwCoZXWtblVdVF+Fui0AKXRAKrbGxtXJeFffX6qwu0jl+R9R8VhqzLXHWgECwB2AohBLQtJLA7gKEwE5SQp04IwIAHp6kMLSx+BBV3reK/He4MkF4URwnL0XOCuoBXEAzlpHrlAaKiajJWZJY5sBfWU0gLH6WpA3nt8oJ8ErKS8KORwEzI7u3cMCxDMye1UtoCu6nsMQ5LW1BAB+LwbAgD6teB2CALTe6nAEAPmvzCYkBIrIS4RBZCFgRo9CK7QGkaoGZpTmlwY8Ua7T3cqzbMSkSWe2QzIBAceb/1fd8838Nv3ZDkEUgXBI55DwMLYaJFzscACnHajO+VUBAdATfPqgJ8juBy6NAM18cHCGrvqYZ9AheVU6+qRrabhrQHH/QCcfevq6VjqY+3o61nbGFme7usek7O436nSQZ9RQ4aD0hxA8adIz4Xw2r6NwKvP7pYEbLyHadq5/l6sfzsL0gDE1YRZeM5sBw+3LtH4/3fhHfuLJ1Vj9uPX5EGhkCfO/FtDyfMo0KPgCf88Cwvi5/zDD2UmSVGcXaMy0ZpW87BuXJ1/38Nd5C8FC2Tj4Mr8KbMoOB9ulDRDHjm4uQPocYr6BHTbNTFFCvsBRP0kLqqvIudChcNnrMTE1R73x79+fz9ptMszRC7FL83nnC827vnA8mWCDF4PAUhuLty7ep+dBtihvVDmcMxi832e9Nuz+/Dt8pyS7fLA8oBFsF+BpLiOrL/r6hMnUcZKFl/yL5Am0c5De90VMTRvVgGH+SFrAJiIFFlFw8zZj0ru+JO9rsXJK0Uny2iSxJHlt5hlUFZHjhUDhkuOYGMpIwlmNBobTGl2EiD2cces6qZuAdn1dGKUiAghd+ViQ/cqOuAhiAzaI0qI0r8jv3aRgJAnJ3TlvjlzcA68QsLP4tawDOEAoGjp4v/E+0OzDnIhPimnPVCt3b3bqqKJ7IJ+q01ju6tXd4sqVoNR3V5yOXQoScz8tK+R29aGbL0FcchLHwAbiiZPgOjjCPK+fJJ7glqyjwZgi6T+1KmHv+ZTqlU/lvubMbWk5S9uZx5PedERKXD55XB+LtxBU1wXp83ekNXOq0hqBocW3s1mgbDJQL1bc/6GVh0+FOQQ6K7q61/y0/RbH4Vll7cIs2hwfv8q8YCwCCncgdJiw9Hg39njOIbBsOUybtedSyrj0jce2pDupSf/LQfX0KsVITchPYPZIfxFDJ6PEvIwUTSk9gzH2C4bH+pG8gj4OeRL4kOQfWRX+HLYasFZhmNe6/vjWffUL+eb+xXsY8wqwpFwti6rPiMnwT69lZ6cpI9fStxUZ+y/gg+pJ0boi3zTTZtN3W1HQOn7iSIY46F+wkE5maPZPHMgY+aTKwEkHO0eMGzHsxKSxP884aebE+gn1PTC3Z9+GrS3l83YoBilHRtZkp5Xz94SdovE9YpI0gX3DpJxoPltfShWlG0LQGIerA8d39fEuYGrjrT6gejpANBAPbDjgZfBS77MBMt2KB/KEDTrf7f7cLG6CLGvrgU0lIvuglKfuk52b9T40mDz1xeGQ0S1LMfUbNafnEbMwVU6/a5yE3349Ru4evGGfEEMk7uCc++yHtc2yrPXhWxyP8J0J4SCcFILqaTUjp3Xsuo4KlOOdtmXDSo7IR75PRXILyIajbt1b1RXzcNzHbVV197eBu6m7J3ILgtWhMmYUM1Sqto1czreXFGT/EKiejoisack1YnFKXXWqGHlsu0i/Sw1LskRcBNFRS1uuh2PrOnXZfNv8G9vqFpXHrZhlc4qJpKwoVqjEJTHVUn1IHhdY0rmWTEFW3bzRrtf7vbn4tv1T7D5KcCIv+BNMkTfIv4KXYuATnAm7CS7ESKuUxAnYIr3/lTTQKfLSeZp99GFCVrwsIYWrMHHbAsUSe6CBxy5Mct/pFHBpCZ3975W3/yghX+NR7K0L/QAUEU+jt05nQqgfYc6xOQQ/2MK+QKweaRl1YIjCUKRWd8YUQw6MsmAh9zTAjFx/aVR9GclL66T2JFWNrj/58exw6uD6E2WNmbg9wjEkvzgvyNT42NRIx1vC711cbKKWNu44uP5O9VhWc2WoA8NSlWkZC6TQGkT6cfwRp0lH7qPCsIaPK587rX4Omd6seQ82guNGuMqY5w0R4u6bVZOmivrfGjEJyqFrZsrM2BCjARsqNeFMrRcGq8hDDUbyEIlZr9a0c5sCTaJs8WN+A5czOrBIPPLfZiwUNQ9UHrQQGkJqaCMF8ZtHQQKdFV8g5GvSRr/XJKVGBeD+VFr73oiQFQ7uzjK5ZXRilbA2TJIcncfgUArFfGPq7Xm3/Ef1nQoVqBuVKDSn+a7wieHT+FIBjx15JTJc35wXduloeMh2USym/RzouTAkSaQbzDWbulkCbWrcXbkb8b5cJ04Tm4bzYPT9hrYoholnBii2t8aXpFTmmDPzRz6bv/nAEqVWYWoc3DgZalEzNk1eK14OcKTGn46Oi/m0i4L1BHJTfSP7f5vS5DZ4+zWRN6PAlphbXSCWNQ7NgDoU2uMUKsoAczVlvMJopxQWdSeJLNLlUeeTYpLXBBgFwtUCT0yBJ/ArRHn59SNTStppsy+Soy7MptFWXYwiX5wNS6JMlo4s7kwaMrVaP1ZjkTWk9ItoyUqFKljGsGWm7Ex+wcxKmpSZLTUOZOv1A9kyYzaLLq1YyS/IzJabRrMt7bliFp0pYeXkWI5JF3miZYhoNKqQlpkpcE6a/sJghLF/ktAqXR69Lzkmea2/EXLX9/A9MIWdx68U5hfUj0guLrTHKlSUgaaaA71hvo226hI56sFsGnX1gyjywdlQBi1eEdYyUzNTp8UBEzL1UjN0ak1QV0CpAFMHX9s8iL5kS21er8eh5f4CFMHnhz6yOJ4YS9Y+RouSi3WDuMWmLpZQ+zYtlPg+yFnkM9VaNDNQsa2W4pedZEq5ttDUNLjJv0bntYtK2Z2wihpJ4rD+X+NcBy9/FkAvhBxO2jgM1a6PxuOUnNKII5OXkNufFHtFfyPwPXoIDwJnPYxcDbviSzpjBwfPVXtFZqasiHbmptIdkDI3wMjXlRuZbJ4nv244zB1qL4fi79RZDRQ0YH7LAwIAJdjJzz3LSZkfTxNeAoA7/8YEAIDn6/PCe6L+ZUf/oQAARygAAAT8ca133DgBP1NOe0iNlylULQK3Th9o84HXcq0rqHJWM15i4w1VBtlK4W3SbD3VQBm4uYPHFNU4W5B8DTdg57ugroPCZvIYQnBuAZA6iUf+i8h+rMxgzD4JOYievYIVPpSdWIycEwBTWJjZgVpIADpEAw3YkArxRym2tJBXLVDiKwAEAE8jJ1LoaRX4KHfTESDDBQBWAmBEYFYaUZ5OGgmSXT+byDQ6CCl3gyOs4pYgAO4l0UYEXEtjdAGfKsEh2rc3hL54Bwj10Vc7m3q16uAwPJwOxegwVGM+C1sArddSxGNUrI8G1TmCW94O1/Zh00wo81FcX7QxHRtbrXoes6vCKlXvoxc2pV56q89ge2JMOu2FuDrss+75qftgWtV6IRCwJlaaSGvZwRGoZMPDwsHBlUGpkIJchpnSZoJBOsXV6vXRG5ZOrRwZHSJi45BYT8zE2uC2rpJN5XCEm0ynhUaIxkovRaaqepowAAAAAA==) format("woff2");
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+}
+
+body {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  overflow: hidden;
+  cursor: none;                    /* the STB may surface a pointer */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-text-size-adjust: 100%;  /* WebView text inflation */
+}
+
+/* ============================================================================
+   THREE NESTED TRANSFORMS, ON THREE ELEMENTS (§9).
+   Collapsing these makes them silently fight.
+     #stage  fit scale + centring     JS, on resize
+     #drift  burn-in translate        JS, once per minute
+     #safe   safe-area inset          CSS, static
+   ========================================================================= */
+#stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 960px;
+  height: 540px;
+  transform-origin: 0 0;
+  transform: translate(var(--tx), var(--ty)) scale(var(--k));
+}
+
+#drift {
+  width: 100%;
+  height: 100%;
+  /* Slow enough to be invisible in passing. Protective, not decorative --
+     under reduced-motion it still moves, it just jumps instead of gliding. */
+  transition: transform 1200ms linear;
+}
+
+#safe {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: var(--safe-y) var(--safe-x);
+}
+
+.view { display: none; width: 100%; height: 100%; }
+.view.is-active { display: block; }
+
+/* ============================================================================
+   CLOCK -- "Platform"
+
+   The subject is a threshold object, not a dashboard: read mid-stride, arriving
+   or leaving. So the vernacular is the departure board -- sodium amber, a fold
+   running through the figures, a tracked board row beneath.
+
+   WHY THERE ARE NO TILES. An earlier pass drew each digit in an outlined,
+   recessed tile. It looked right on a laptop and would have been invisible on
+   the wall: the tile edge sat at 1.60:1 and the fold highlight was 1px, and §7
+   forbids brightening either, because a bright static hairline is the worst
+   burn-in shape there is. A TN panel at brightness 50, viewed off-axis from
+   above eye level, simply does not render detail at that contrast.
+
+   So every mark left on this page is carried by shape, scale, or the amber
+   itself -- an 11:1 edge, the only one guaranteed to survive the panel. The
+   fold is not drawn ON the digits; it is cut OUT of them in the ground colour,
+   so it exists exactly where there is bright amber to interrupt and nowhere
+   else. That is also what a real flap board looks like.
+
+   Nothing here relies on a subtle value difference. Nothing here was judged by
+   eye on a Retina display.
+   ========================================================================= */
+#view-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  /* Optical centring, computed from the font metrics rather than nudged by eye.
+     The digits' ink sits 14px below the group's box centre, so the group is
+     lifted by half of this padding to put the ink on the true centre. */
+  padding-bottom: 28px;
+}
+
+.board {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Fixed slots. The font's tabular figures are requested below, but the slot is
+   what actually guarantees the layout cannot shift when a digit changes -- it
+   holds even if the webfont never loads and Roboto stands in. */
+.digit {
+  display: block;
+  width: var(--fs-slot);
+  text-align: center;
+  font-family: "Archivo", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--fs-clock);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--time);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Tight inside each pair: the eye reads hours and minutes as two units before
+   it reads four digits. */
+.digit + .digit { margin-left: 6px; }
+
+/* The fold. One continuous line across the whole board, in the ground colour,
+   sitting on the cap-height centre rather than the line-box centre -- digits
+   have no descenders, so their ink rides 2.4px high at this size (Archivo
+   capHeight 686 / asc 878 / desc -210 @ 1000upm). Dark on dark, so it is
+   visible only where it crosses amber, which is precisely correct. */
+.fold {
+  position: absolute;
+  left: -13px;
+  right: -13px;
+  top: calc(50% - 5.9px);
+  height: 7px;
+  z-index: 2;
+  background: var(--surface);
+}
+
+.board__sep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 26px;
+}
+
+/* Two squares, not a colon. A typographic colon is a small round mark arguing
+   with four hard-edged figures; squares belong to the same object. Their gap
+   clears the fold, so the fold passes between them rather than cutting them. */
+.sep {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 55px;
+  margin-top: -2.4px;   /* same cap-height centring as the fold */
+  /* Duty-cycled: the most static bright shape on the screen, and the liveness
+     signal that lets the board run at one render a minute. CSS-driven, so it
+     costs no JS tick and it keeps working at a one-minute render period. */
+  animation: df-sep 2s infinite;
+}
+
+.sep i {
+  display: block;
+  width: 28px;
+  height: 28px;
+  background: var(--time);
+}
+
+@keyframes df-sep {
+  0%,   49.9% { opacity: 1; }
+  50%, 100%   { opacity: 0.32; }
+}
+
+/* A leaf dropping. Only the digit that actually changed animates, so a normal
+   minute moves one figure and the top of the hour moves all four. Kept small --
+   there is no tile to clip against now, so a large travel would read as a jump. */
+.digit.is-flap { animation: df-flap 380ms ease-out; transform-origin: 50% 0; }
+
+@keyframes df-flap {
+  0%   { transform: translateY(-7%) scaleY(0.9); opacity: 0.3; }
+  60%  { transform: translateY(1%)  scaleY(1.02); opacity: 1; }
+  100% { transform: translateY(0)   scaleY(1);   opacity: 1; }
+}
+
+/* The board row. Tracked caps, day-first date -- the convention used here, and
+   the order a departure board prints. */
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 24px;
+  font-family: "Archivo", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--fs-boardrow);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.34em;
+  /* Two corrections, both measured. Horizontally, letter-spacing leaves trailing
+     space after the final glyph and pushes the tracked row ~19px left of centre;
+     cancel it at the end, not the start. Vertically, the digits' line box holds
+     44.3px of dead descender space below their baseline, so a nominal gap reads
+     far larger than specified -- 18px of box spacing yields a 73px visual gap. */
+  margin-right: -0.34em;
+  margin-top: 18px;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* Optional. Empty by default -- a departure board names its station, and this
+   one names nothing until told to. Set PLACE in the script. */
+.row__place { display: none; color: var(--time); }
+.row__place.is-on { display: inline; }
+.row__sep { display: none; color: var(--ink-dim); }
+.row__sep.is-on { display: inline; }
+
+@media (prefers-reduced-motion: reduce) {
+  #drift { transition: none; }
+  .digit.is-flap { animation: none; }
+  /* No motion, but never parked at maximum luminance either -- burn-in
+     mitigation is not a motion preference. */
+  .sep { animation: none; opacity: 0.62; }
+}
+
+/* ============================================================================
+   DEV OVERLAY (?dev=1)
+   Deliberately OUTSIDE #stage and unscaled: a diagnostic must not depend on
+   the transform it exists to diagnose. If the fit is broken, this still reads.
+   ========================================================================= */
+#dev { display: none; }
+html[data-dev="1"] #dev { display: block; }
+
+/* Bottom strip in two columns. A full-height block would hide the clock, which
+   defeats reviewing the design with diagnostics on. */
+#dev-readout {
+  position: fixed;
+  left: 28px;
+  right: 28px;
+  bottom: 28px;
+  z-index: 10;
+  padding: 16px 22px;
+  background: var(--surface-raised);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  font-family: "Roboto Mono", Menlo, Consolas, monospace;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* Diagnostics need room, so dev mode shrinks the clock rather than letting the
+   strip cover it. Judge the real composition on the plain URL. */
+html[data-dev="1"] {
+  --fs-clock: 140px;
+  --fs-slot:   99px;
+  --fs-boardrow: 26px;
+}
+
+/* Resolution probe. 1280 output pixels reach the panel across a 960px viewport,
+   so one CSS pixel is 1.33 real ones. If the 1px block reads as flat grey while
+   2px stays striped, that is the real resolution limit, measured not guessed. */
+#dev-lines { position: fixed; top: 22px; left: 28px; z-index: 10; display: flex; gap: 18px; }
+#dev-lines div { font: 500 18px/1.5 "Roboto Mono", Menlo, monospace; color: var(--ink); }
+#dev-lines i { display: block; width: 130px; height: 34px; }
+#dev-lines .p1 { background: repeating-linear-gradient(90deg, var(--ink) 0 1px, var(--surface) 1px 2px); }
+#dev-lines .p2 { background: repeating-linear-gradient(90deg, var(--ink) 0 2px, var(--surface) 2px 4px); }
+#dev-lines .p3 { background: repeating-linear-gradient(90deg, var(--ink) 0 3px, var(--surface) 3px 6px); }
+
+#dev-readout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 30px;
+}
+
+/* An earlier version clipped cells with overflow:hidden, which silently ate the
+   BELOW verdict and the theme value -- the two things the photograph existed to
+   show. A diagnostic must never truncate. Cells wrap instead. */
+#dev-readout div { min-width: 0; }
+#dev-readout div.wide { grid-column: 1 / -1; white-space: normal; word-break: break-all; }
+#dev-readout b { color: var(--accent); font-weight: 700; }
+
+/* Lift the board so the board row clears the diagnostic strip. */
+html[data-dev="1"] #view-clock {
+  justify-content: flex-start;
+  padding-bottom: 0;
+  padding-top: 95px;   /* clears the stripe blocks, which sit at the top */
+}
+
+/* True viewport edge, unscaled. If any side is clipped or missing on the wall,
+   overscan is real and --safe-x / --safe-y get retuned to the observed loss. */
+#dev-frame {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 9;
+  border: 2px solid var(--accent);
+}
+
+/* Design-frame edge, inside the scaled stage. The gap between this and
+   #dev-frame is letterboxing; clipping of #dev-frame is overscan. */
+html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
+
+#dev-toggle {
+  position: fixed;
+  right: 28px;
+  top: 22px;
+  z-index: 10;
+  padding: 10px 20px;
+  background: var(--surface-raised);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#dev-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+</style>
+</head>
+
+<body>
+
+<div id="stage">
+  <div id="drift">
+    <div id="safe">
+
+      <div class="view" id="view-clock">
+
+        <div class="board">
+          <span class="digit" id="d0">-</span>
+          <span class="digit" id="d1">-</span>
+          <span class="board__sep"><span class="sep"><i></i><i></i></span></span>
+          <span class="digit" id="d2">-</span>
+          <span class="digit" id="d3">-</span>
+          <span class="fold"></span>
+        </div>
+
+        <div class="row">
+          <span class="row__place" id="place"></span><span class="row__sep" id="placesep">&middot;</span><span class="row__date" id="date">&mdash;</span>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="dev">
+  <div id="dev-frame"></div>
+  <div id="dev-lines">
+    <div>1px<i class="p1"></i></div>
+    <div>2px<i class="p2"></i></div>
+    <div>3px<i class="p3"></i></div>
+  </div>
+  <div id="dev-readout">starting</div>
+  <button id="dev-toggle" type="button">theme</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // The measured CSS viewport on the target STB, so k lands on exactly 1.000 and
+  // the CSS scale becomes an identity transform. See DESIGN-GUIDELINES.md §9.
+  var DESIGN_W = 960;
+  var DESIGN_H = 540;
+
+  // Panel width in mm (24" 16:9). The only way to turn CSS pixels into physical
+  // size, which is what legibility actually depends on -- a pixel count means
+  // nothing without knowing how wide the viewport is spread.
+  var PANEL_MM = 531.4;
+  var VIEW_M   = 3.5;   // the far end of the viewing range, from §1
+
+  var DRIFT_STEPS = 24;   // one full orbit per 24 minutes
+  var DRIFT_X     = 10;   // px, inside --safe-x
+  var DRIFT_Y     = 6;    // px, inside --safe-y
+
+  var RELOAD_H = 4, RELOAD_M = 17;          // dead hour, never lands mid-glance
+  var MAX_UPTIME_MS = 26 * 3600 * 1000;     // backstop if the daily slot is missed
+
+  var BREAK_WINDOW_MS   = 15 * 60 * 1000;   // reloads inside this window count
+  var BREAK_COUNT       = 3;                // this many trips the breaker
+  var BREAK_COOLDOWN_MS = 60 * 60 * 1000;   // and reloading is off for this long
+
+  var ERR_WINDOW_MS = 60 * 1000;
+  var ERR_COUNT     = 3;
+
+  var boot = (window.__df && typeof window.__df === 'object')
+    ? window.__df
+    : { theme: 'dark', effective: 'dark', source: 'default', dev: false };
+
+  var state = {
+    dev:        !!boot.dev,
+    bootedAt:   Date.now(),
+    lastRender: 0,
+    renders:    0,
+    recoveries: 0,
+    errors:     0,
+    lastError:  '',
+    breaker:    false,
+    busy:       false,
+    k:          1,
+    vw:         0,
+    vh:         0,
+    driftIndex: 0,
+    driftX:     0,
+    driftY:     0
+  };
+
+  /* --------------------------------------------------------------------------
+     Storage. Android WebView throws outright when storage is disabled rather
+     than returning null, so every access is wrapped. A failed read is a
+     missing preference, never an exception.
+     ----------------------------------------------------------------------- */
+  var KEY = 'doorframe.';
+  var store = {
+    get: function (k) {
+      try { return window.localStorage.getItem(KEY + k); } catch (e) { return null; }
+    },
+    set: function (k, v) {
+      try { window.localStorage.setItem(KEY + k, v); } catch (e) { /* ignore */ }
+    },
+    del: function (k) {
+      try { window.localStorage.removeItem(KEY + k); } catch (e) { /* ignore */ }
+    }
+  };
+
+  /* --------------------------------------------------------------------------
+     Errors. Counted, not acted on individually -- a single transient throw is
+     not worth a reload, and reload-on-every-error is how a display ends up
+     spending its life on about:blank.
+     ----------------------------------------------------------------------- */
+  var errTimes = [];
+
+  function noteError(e) {
+    var now = Date.now();
+    state.errors++;
+    state.lastError = (e && e.message) ? e.message : String(e);
+    errTimes.push(now);
+    var keep = [];
+    for (var i = 0; i < errTimes.length; i++) {
+      if (now - errTimes[i] < ERR_WINDOW_MS) { keep.push(errTimes[i]); }
+    }
+    errTimes = keep;
+    if (errTimes.length >= ERR_COUNT) { safeReload('errors'); }
+  }
+
+  window.onerror = function (msg) { noteError(msg); return false; };
+
+  /* --------------------------------------------------------------------------
+     Reload with a circuit breaker.
+
+     The breaker is the important half. An unguarded reload-on-error turns one
+     persistent fault into an infinite reload loop, which is a white-screen
+     generator -- the single failure mode this display cannot have. So: three
+     reloads inside fifteen minutes disables automatic reloading for an hour
+     and lets the page keep rendering whatever it can. A degraded clock beats
+     a reload loop.
+     ----------------------------------------------------------------------- */
+  function reloadLog() {
+    var raw = store.get('reloads');
+    if (!raw) { return []; }
+    var arr;
+    try { arr = JSON.parse(raw); } catch (e) { return []; }
+    if (!arr || typeof arr.length !== 'number') { return []; }
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      if (typeof arr[i] === 'number' && isFinite(arr[i])) { out.push(arr[i]); }
+    }
+    return out;
+  }
+
+  function breakerTripped() {
+    var now = Date.now();
+
+    var until = store.get('breakUntil');
+    if (until) {
+      if (now < Number(until)) { return true; }
+      store.del('breakUntil');
+      store.del('reloads');
+    }
+
+    var log = reloadLog();
+    var recent = 0;
+    for (var i = 0; i < log.length; i++) {
+      if (now - log[i] < BREAK_WINDOW_MS) { recent++; }
+    }
+    if (recent >= BREAK_COUNT) {
+      store.set('breakUntil', String(now + BREAK_COOLDOWN_MS));
+      return true;
+    }
+    return false;
+  }
+
+  // Returns false only when the reload was DECLINED outright, so the caller can
+  // re-arm. A declined slot that never re-arms silently loses the daily reload
+  // until the next power cycle.
+  function safeReload(reason) {
+    // Never yank the diagnostic out from under whoever is reading it.
+    if (state.dev) { return false; }
+
+    if (breakerTripped()) { state.breaker = true; return false; }
+
+    // Defer rather than reload mid-transition. Handled, not declined.
+    if (state.busy) {
+      window.setTimeout(function () { safeReload(reason); }, 1000);
+      return true;
+    }
+
+    var log = reloadLog();
+    log.push(Date.now());
+    if (log.length > 8) { log = log.slice(log.length - 8); }
+    store.set('reloads', JSON.stringify(log));
+
+    window.location.reload();
+    return true;
+  }
+
+  function armReload(delay) {
+    window.setTimeout(function () {
+      if (safeReload('scheduled') === false) { armReload(60 * 60 * 1000); }
+    }, delay);
+  }
+
+  function msUntilLocal(h, m) {
+    var now = new Date();
+    var t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+    var d = t.getTime() - now.getTime();
+    if (d <= 0) { d += 86400000; }
+    return d;
+  }
+
+  /* --------------------------------------------------------------------------
+     Fit transform. Writes the same three custom properties the head script set.
+     ----------------------------------------------------------------------- */
+  var root = document.documentElement;
+
+  function fit() {
+    var vw = window.innerWidth || DESIGN_W;
+    var vh = window.innerHeight || DESIGN_H;
+    var k = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+    state.vw = vw;
+    state.vh = vh;
+    state.k = k;
+    root.style.setProperty('--k', String(k));
+    root.style.setProperty('--tx', Math.round((vw - DESIGN_W * k) / 2) + 'px');
+    root.style.setProperty('--ty', Math.round((vh - DESIGN_H * k) / 2) + 'px');
+  }
+
+  /* --------------------------------------------------------------------------
+     Burn-in drift (§7). A 24-position ellipse, one step per minute, entirely
+     inside the safe area -- content never comes closer than 26px to the edge.
+     Derived from the clock, not a counter, so it survives a reload in phase.
+     ----------------------------------------------------------------------- */
+  var driftEl = document.getElementById('drift');
+
+  function applyDrift() {
+    var idx = Math.floor(Date.now() / 60000) % DRIFT_STEPS;
+    if (idx === state.driftIndex && state.renders > 0) { return; }
+    var a = (idx / DRIFT_STEPS) * Math.PI * 2;
+    var x = Math.round(Math.cos(a) * DRIFT_X);
+    var y = Math.round(Math.sin(a) * DRIFT_Y);
+    state.driftIndex = idx;
+    state.driftX = x;
+    state.driftY = y;
+    if (driftEl) {
+      state.busy = true;
+      driftEl.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      window.setTimeout(function () { state.busy = false; }, 1300);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     View registry. One view today. Exists so later modes drop in without
+     restructuring; costs about fifteen lines.
+
+     Data layer, for when modes arrive: a scheduled job normalises everything
+     into ONE combined JSON payload and the frontend polls that single URL.
+     The frontend never calls a third-party API directly -- CORS breaks it and
+     keys would sit in client JS. v1 makes zero requests after load.
+     ----------------------------------------------------------------------- */
+  var views = {};
+  var activeView = null;
+  var activeName = '';
+
+  function registerView(name, def) { views[name] = def; }
+
+  function activate(name) {
+    if (!views[name]) { return false; }
+    if (activeView && activeView.unmount) {
+      try { activeView.unmount(); } catch (e) { noteError(e); }
+    }
+    var all = document.querySelectorAll('.view');
+    for (var i = 0; i < all.length; i++) { all[i].classList.remove('is-active'); }
+
+    activeName = name;
+    activeView = views[name];
+
+    var el = document.getElementById('view-' + name);
+    if (el) { el.classList.add('is-active'); }
+    if (activeView.mount) {
+      try { activeView.mount(el); } catch (e) { noteError(e); }
+    }
+    return true;
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  var DAYS   = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+                'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  // A departure board names its station. This one names nothing until told to.
+  // Set it to a place and it appears in amber at the head of the board row.
+  var PLACE = '';
+
+  // Only the digit that actually changed animates, so a normal minute flaps one
+  // leaf and the top of the hour flaps all four.
+  function setDigit(el, ch) {
+    if (!el || el.textContent === ch) { return; }
+    el.textContent = ch;
+    el.classList.remove('is-flap');
+    void el.offsetWidth;           // force reflow so the animation restarts
+    el.classList.add('is-flap');
+  }
+
+  registerView('clock', {
+    // No seconds. A departure board does not count them, the colon carries
+    // liveness, and a minute period is 1440 renders a day instead of 86400.
+    // The tick engine reads this value -- changing it to 1000 needs nothing else.
+    period: 60000,
+    digits: null,
+    dateEl: null,
+    lastDate: '',
+
+    mount: function () {
+      this.digits = [
+        document.getElementById('d0'), document.getElementById('d1'),
+        document.getElementById('d2'), document.getElementById('d3')
+      ];
+      this.dateEl = document.getElementById('date');
+
+      var placeEl = document.getElementById('place');
+      var sepEl = document.getElementById('placesep');
+      if (placeEl && PLACE) {
+        placeEl.textContent = PLACE;
+        placeEl.classList.add('is-on');
+        if (sepEl) { sepEl.classList.add('is-on'); }
+      }
+    },
+
+    render: function (d) {
+      // 24-hour, zero-padded: always four digits, always four slots.
+      var t = pad2(d.getHours()) + pad2(d.getMinutes());
+      for (var i = 0; i < 4; i++) {
+        setDigit(this.digits[i], t.charAt(i));
+      }
+
+      // Day-first, the order actually used here and the order a board prints.
+      var ds = DAYS[d.getDay()] + '  ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+      if (this.dateEl && ds !== this.lastDate) {
+        this.dateEl.textContent = ds;
+        this.lastDate = ds;
+      }
+    }
+  });
+
+  /* --------------------------------------------------------------------------
+     Tick engine. The displayed value is a function of the clock, never of how
+     many ticks have fired, so multi-day drift is structurally impossible
+     rather than merely unlikely. Each tick is scheduled against the wall clock
+     and lands just after the boundary; a throttled or delayed timer
+     self-corrects on the next one.
+     ----------------------------------------------------------------------- */
+  var tickTimer = null;
+
+  function periodMs() {
+    return (activeView && activeView.period) ? activeView.period : 60000;
+  }
+
+  function renderNow() {
+    try {
+      if (activeView && activeView.render) { activeView.render(new Date()); }
+      applyDrift();
+      state.renders++;
+      state.lastRender = Date.now();
+    } catch (e) {
+      noteError(e);
+    }
+  }
+
+  function schedule() {
+    if (tickTimer) { window.clearTimeout(tickTimer); tickTimer = null; }
+    var period = periodMs();
+    var delay = period - (Date.now() % period) + 15;
+    tickTimer = window.setTimeout(function () {
+      renderNow();
+      schedule();
+    }, delay);
+  }
+
+  function kick() { renderNow(); schedule(); }
+
+  /* Watchdog. If the loop has gone quiet past its own period, restart it. */
+  window.setInterval(function () {
+    if (Date.now() - state.lastRender > periodMs() + 5000) {
+      state.recoveries++;
+      kick();
+    }
+  }, 5000);
+
+  /* Recovery hooks -- the STB throttles and suspends timers freely. */
+  function onWake() { kick(); }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { onWake(); }
+  }, false);
+  window.addEventListener('focus', onWake, false);
+  window.addEventListener('pageshow', onWake, false);
+  window.addEventListener('online', onWake, false);
+
+  window.addEventListener('resize', fit, false);
+  window.addEventListener('orientationchange', fit, false);
+
+  /* --------------------------------------------------------------------------
+     Theme. URL param -> stored -> dark. 'auto' is re-evaluated each minute so
+     the handover happens without a reload.
+     ----------------------------------------------------------------------- */
+  function effectiveTheme(mode) {
+    if (mode !== 'auto') { return mode; }
+    var n = new Date();
+    var h = n.getHours() + n.getMinutes() / 60;
+    return (h >= 7 && h < 19.5) ? 'light' : 'dark';
+  }
+
+  function applyTheme() {
+    var want = effectiveTheme(boot.theme);
+    if (root.getAttribute('data-theme') !== want) {
+      root.setAttribute('data-theme', want);
+    }
+    boot.effective = want;
+  }
+
+  var toggle = document.getElementById('dev-toggle');
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      boot.theme = (boot.effective === 'dark') ? 'light' : 'dark';
+      boot.source = 'toggle';
+      store.set('theme', boot.theme);
+      applyTheme();
+    }, false);
+  }
+
+  /* --------------------------------------------------------------------------
+     Dev readout. Converts every hardware unknown into a number readable from
+     four metres. Load ?dev=1 on the wall once and photograph it.
+     ----------------------------------------------------------------------- */
+  var readout = document.getElementById('dev-readout');
+
+  function chromiumVersion() {
+    var ua = String(navigator.userAgent || '');
+    var m = /(?:Chrome|CriOS|Chromium)\/([\d.]+)/.exec(ua);
+    return m ? m[1] : 'not reported';
+  }
+
+  function hhmmss(ms) {
+    var s = Math.floor(ms / 1000);
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    return h + 'h ' + pad2(m) + 'm ' + pad2(s % 60) + 's';
+  }
+
+  function cell(label, value, wide) {
+    return '<div' + (wide ? ' class="wide"' : '') + '>' +
+      label + '  ' + value + '</div>';
+  }
+
+  // A pixel count says nothing about legibility on its own -- it depends entirely
+  // on how wide the viewport is spread. These convert to apparent size, which is
+  // what §3's 20 arc-minute target is actually about.
+  function mmPerPx() {
+    return state.k * PANEL_MM / (state.vw || DESIGN_W);
+  }
+
+  function capMm(fontPx) {
+    return 0.686 * fontPx * mmPerPx();      // Archivo capHeight 686 / 1000upm
+  }
+
+  function arcmin(mm, metres) {
+    return Math.atan(mm / 1000 / metres) * 180 / Math.PI * 60;
+  }
+
+  function apparent(label, fontPx, metres) {
+    var mm = capMm(fontPx);
+    return label + ' ' + Math.round(mm) + 'mm=' +
+      Math.round(arcmin(mm, metres)) + "'@" + metres + 'm';
+  }
+
+  function devTick() {
+    if (!readout) { return; }
+    var dev = (window.devicePixelRatio || 1);
+    var out = [
+      cell('vp', '<b>' + state.vw + 'x' + state.vh + '</b> dpr' + dev),
+      cell('renders at', (state.vw * dev) + 'x' + (state.vh * dev)),
+      cell('scale', '<b>k=' + (Math.round(state.k * 1000) / 1000) + '</b>'),
+      cell('chrome', '<b>' + chromiumVersion() + '</b>'),
+      cell('theme', boot.theme + '/' + boot.source + '=<b>' + boot.effective + '</b>'),
+      cell('view', activeName + ' @' + (periodMs() / 1000) + 's'),
+      cell('up', hhmmss(Date.now() - state.bootedAt)),
+      cell('drift', state.driftIndex + '/' + DRIFT_STEPS +
+        ' ' + state.driftX + ',' + state.driftY),
+      cell('rend', state.renders + ' rec' + state.recoveries +
+        ' err' + state.errors),
+      // Apparent size, which is what legibility depends on. §3 wants 20' for
+      // comfortable reading; the clock should read many times that.
+      cell('apparent', '<b>' + apparent('clock', 267, 3.5) + '</b> &nbsp; ' +
+        apparent('row', 44, 3.5) + ' &nbsp; ' +
+        apparent('micro', 24, 1.5) + ' &nbsp; (target 20\')', true),
+      cell('reload', (state.breaker ? '<b>BREAKER</b>'
+        : (state.dev ? 'off(dev)' : 'armed')) + ' n' + reloadLog().length)
+    ];
+    if (state.lastError) {
+      out.push(cell('lasterr', '<b>' + state.lastError + '</b>', true));
+    }
+    readout.innerHTML = out.join('');
+  }
+
+  /* --------------------------------------------------------------------------
+     Boot
+     ----------------------------------------------------------------------- */
+  fit();
+  applyTheme();
+  activate('clock');
+  kick();
+
+  // WebView reports a stale innerHeight for a beat after load.
+  window.setTimeout(fit, 250);
+  window.setTimeout(fit, 1500);
+
+  // Re-evaluate 'auto' without needing a reload.
+  window.setInterval(applyTheme, 60000);
+
+  armReload(Math.min(msUntilLocal(RELOAD_H, RELOAD_M), MAX_UPTIME_MS));
+
+  if (state.dev) {
+    devTick();
+    window.setInterval(devTick, 1000);
+  }
+
+  // Debug surface. Nothing on the page reads this; it exists so the failure
+  // paths in README.md can actually be exercised rather than assumed.
+  window.doorframe = {
+    state: state,
+    views: views,
+    activate: activate,
+    registerView: registerView,
+    fit: fit,
+    kick: kick,
+    safeReload: safeReload,
+    breakerTripped: breakerTripped,
+    reloadLog: reloadLog,
+    store: store,
+    noteError: noteError
+  };
+})();
+</script>
+
+</body>
+</html>

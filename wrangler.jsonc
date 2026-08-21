@@ -1,0 +1,11 @@
+{
+  // Cloudflare Pages, direct upload -- no git integration, no build step.
+  // Chosen over Workers Static Assets because this is a purely static site and
+  // because Pages honours the `_headers` file, which is what stops the STB from
+  // caching a stale index.html and re-rendering it forever after a push.
+  // NB: Pages configs reject "account_id" -- the account is selected via
+  // CLOUDFLARE_ACCOUNT_ID, which tools/deploy.sh sets.
+  "name": "doorframe",
+  "compatibility_date": "2026-08-01",
+  "pages_build_output_dir": "./public"
+}
