@@ -1,0 +1,89 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 960,
+      "h": 540,
+      "title": "Solar",
+      "print": "fixed"
+    },
+    {
+      "file": "Aurora.dc.html",
+      "x": 1060,
+      "y": 0,
+      "w": 960,
+      "h": 540,
+      "title": "Aurora",
+      "print": "fixed"
+    },
+    {
+      "file": "Riso.dc.html",
+      "x": 0,
+      "y": 840,
+      "w": 960,
+      "h": 540,
+      "title": "Riso",
+      "print": "fixed"
+    },
+    {
+      "file": "Kinetic.dc.html",
+      "x": 1060,
+      "y": 840,
+      "w": 960,
+      "h": 540,
+      "title": "Kinetic",
+      "print": "fixed"
+    },
+    {
+      "file": "Palette.dc.html",
+      "x": 0,
+      "y": 1680,
+      "w": 960,
+      "h": 540,
+      "title": "Colour that survives the panel",
+      "print": "fixed"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "main",
+      "x": 0,
+      "y": -210,
+      "w": 560,
+      "text": "SOLAR \u2014 the field IS the clock.\nIts hue walks a 24-hour ramp, so the wall reads 'late evening' from across the hall before a glyph resolves. The strip along the foot is that ramp, with the current hour standing proud \u2014 it teaches the reading.\nFlat fill, so there is no banding to worry about at all. And it is burn-in POSITIVE: \u00a77 fears a pixel holding one value, and here no pixel holds one for an hour.\nDemo runs 24h in 48s. On the wall it moves about as fast as daylight does."
+    },
+    {
+      "id": "aurora",
+      "x": 1060,
+      "y": -210,
+      "w": 560,
+      "text": "AURORA \u2014 a living gradient, which \u00a74 explicitly allows: it forbids the slow wash between near-identical values, and this runs indigo \u2192 plum \u2192 rust \u2192 clay. Most of a hue wheel and 0.3%\u219218.5% luminance. Range is what it has.\nThe trick that makes it safe: the bright end is held at the RIM and orbits there, while a dark radial core holds the type. A gradient moving under fixed type is a contrast bug waiting to happen; confining the brightness fixes it by construction rather than by luck.\nDemo spins in 90s; real period would be an hour or more."
+    },
+    {
+      "id": "riso",
+      "x": 0,
+      "y": 630,
+      "w": 560,
+      "text": "RISO \u2014 the first bright face, and the daytime answer.\nEverything so far has been light-on-dark because dark is the long-hours default. This is chalk ground, ink type at 15.1:1, flat spot colours overprinting.\nOverlaps are PRE-MIXED flat colours, never alpha \u2014 not an aesthetic preference. Alpha blending would generate exactly the mid-tone washes \u00a74 says this 6-bit+FRC panel bands on. Discrete overprint gives the look for free and keeps every fill flat.\nPairs with the theme system: this is what ?theme=light could become."
+    },
+    {
+      "id": "kinetic",
+      "x": 1060,
+      "y": 630,
+      "w": 560,
+      "text": "KINETIC \u2014 colour blocks that recompose, and a home for the analog dial.\nEvery shape is flat and every edge is hard, which is what this panel renders best: two resampling stages destroy soft edges and subtle steps, and do nothing at all to a hard boundary between two saturated fills. The constraint is the aesthetic.\nThe composition steps on the minute rather than drifting, so the wall is a different picture every time you pass \u2014 and no shape sits still long enough to matter to \u00a77.\nDemo steps every 2s."
+    },
+    {
+      "id": "palette",
+      "x": 0,
+      "y": 1470,
+      "w": 560,
+      "text": "The receipts. Every pair computed against the same floors as tools/contrast.py, and the 24-hour ramp with its hero picked by ratio rather than by eye.\nThis is the file that says how much colour was actually available \u2014 the answer was 'much more than I had been using'."
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

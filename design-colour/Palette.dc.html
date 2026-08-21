@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+@font-face{font-family:"Archivo";font-weight:800;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2");}
+*,*::before,*::after{box-sizing:border-box;}
+body{margin:0;background:#0B0820;}
+a{color:#FFB000;} a:hover{color:#F6EEDD;}
+.wall{position:relative; width:960px; height:540px; overflow:hidden;
+  font-family:"Archivo",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;}
+.safe{position:relative; width:100%; height:100%; padding:8px 14px; z-index:2;}
+.t{font-weight:800; text-transform:uppercase; letter-spacing:0.02em; line-height:1;}
+.row{font-size:32px; font-weight:600; letter-spacing:0.34em; margin-right:-0.34em;
+  text-transform:uppercase; line-height:1.2; white-space:nowrap;}
+/* Every artboard's motion is sped up so the idea is visible standing here. The real
+   period is on the sticky note -- none of these move fast enough to notice on the wall. */
+
+.card{position:absolute; inset:0; background:#0B0820; color:#F6EEDD; padding:12px 20px;
+      display:flex; flex-direction:column; gap:12px;}
+.card .title{font-size:24px; font-weight:800; letter-spacing:0.2em; color:#FFB000;
+             text-transform:uppercase; margin-right:-0.2em;}
+.card .hd{font-family:"Roboto Mono",Menlo,monospace; font-size:12px; font-weight:700;
+          letter-spacing:0.14em; color:#9A93B0; text-transform:uppercase;
+          border-bottom:2px solid #2A2244; padding-bottom:7px; margin-bottom:8px;}
+.card .cols{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:28px;}
+.pr{display:flex; align-items:center; gap:8px; height:29px;
+    font-family:"Roboto Mono",Menlo,monospace; font-size:13px;}
+.sw{width:24px; height:20px; display:block; flex:none; outline:2px solid #2A2244;}
+.pn{width:150px; color:#9A93B0; font-size:12px;}
+.pv{width:44px; text-align:right;}
+.pf{font-size:10px; color:#FFB000; width:78px; text-align:right;}
+.ramp{display:flex; gap:5px;}
+.rc{flex:1; text-align:center; font-family:"Roboto Mono",Menlo,monospace; font-size:10px;}
+.rc i{display:block; height:38px; margin-bottom:4px;}
+.rc span{color:#9A93B0;}
+.rc b{display:block; font-size:9px;}
+.zone{margin-top:2px;}
+.zbar{display:flex; height:56px; gap:3px; font-family:"Roboto Mono",Menlo,monospace;}
+.zbar i{display:flex; align-items:center; justify-content:center; text-align:center;
+        font-size:10px; line-height:1.4; letter-spacing:0.06em;}
+.zbar .ok{background:#0B0820; outline:2px solid #FFB000; color:#F6EEDD;}
+.zbar .no{background:#3A1350; color:#C9A9D8;}
+.zbar .ok2{background:#EDE6D8; color:#141018;}
+.card .note{font-family:"Roboto Mono",Menlo,monospace; font-size:12px; line-height:1.6;
+            color:#D8D0E4; border-top:2px solid #2A2244; padding-top:9px; margin-top:auto;}
+.card .note b{color:#FFB000;}
+
+  </style>
+</helmet>
+
+<div class="wall">
+  <div class="card">
+    <div class="title">DOORFRAME &middot; COLOUR, COMPUTED</div>
+    <div class="cols">
+      <div>
+        <div class="hd">PAIR &nbsp; RATIO &nbsp; VERDICT</div>
+          <div class="pr"><span class="sw" style="background:#F6EEDD"></span><span class="sw" style="background:#0B0820"></span><span class="pn">CREAM / INDIGO</span><span class="pv">17.01</span><span class="pf">GLANCE</span></div>
+          <div class="pr"><span class="sw" style="background:#F6EEDD"></span><span class="sw" style="background:#5B1046"></span><span class="pn">CREAM / HOT PLUM</span><span class="pv">11.32</span><span class="pf">GLANCE</span></div>
+          <div class="pr"><span class="sw" style="background:#FFB000"></span><span class="sw" style="background:#0B0820"></span><span class="pn">AMBER / INDIGO</span><span class="pv">10.71</span><span class="pf">GLANCE</span></div>
+          <div class="pr"><span class="sw" style="background:#B8E020"></span><span class="sw" style="background:#120B2A"></span><span class="pn">LIME / INK VIOLET</span><span class="pv">12.39</span><span class="pf">GLANCE</span></div>
+          <div class="pr"><span class="sw" style="background:#6FD6FF"></span><span class="sw" style="background:#04161C"></span><span class="pn">SKY / DEEP TEAL</span><span class="pv">11.21</span><span class="pf">GLANCE</span></div>
+          <div class="pr"><span class="sw" style="background:#141018"></span><span class="sw" style="background:#EDE6D8"></span><span class="pn">INK / CHALK</span><span class="pv">15.14</span><span class="pf">GLANCE</span></div>
+          <div class="pr"><span class="sw" style="background:#FF7A5A"></span><span class="sw" style="background:#1E0710"></span><span class="pn">CORAL / OXBLOOD</span><span class="pv">7.49</span><span class="pf">TEXT</span></div>
+          <div class="pr"><span class="sw" style="background:#FF5C93"></span><span class="sw" style="background:#0B0820"></span><span class="pn">ROSE / INDIGO</span><span class="pv">6.73</span><span class="pf">SHAPE ONLY</span></div>
+      </div>
+      <div>
+        <div class="hd">THE 24-HOUR RAMP &mdash; HERO PICKED BY CONTRAST</div>
+        <div class="ramp"><div class="rc"><i style="background:#1A0A20"></i><span>00</span><b style="color:#9A93B0">CREAM</b></div><div class="rc"><i style="background:#1A0A20"></i><span>02</span><b style="color:#9A93B0">CREAM</b></div><div class="rc"><i style="background:#1A0A20"></i><span>04</span><b style="color:#9A93B0">CREAM</b></div><div class="rc"><i style="background:#1A0A20"></i><span>06</span><b style="color:#9A93B0">CREAM</b></div><div class="rc"><i style="background:#F4D9B6"></i><span>08</span><b style="color:#9A93B0">INK</b></div><div class="rc"><i style="background:#EFE4CE"></i><span>10</span><b style="color:#9A93B0">INK</b></div><div class="rc"><i style="background:#E0E2C3"></i><span>12</span><b style="color:#9A93B0">INK</b></div><div class="rc"><i style="background:#CDE3CE"></i><span>14</span><b style="color:#9A93B0">INK</b></div><div class="rc"><i style="background:#C9E0E8"></i><span>16</span><b style="color:#9A93B0">INK</b></div><div class="rc"><i style="background:#D6D6ED"></i><span>18</span><b style="color:#9A93B0">INK</b></div><div class="rc"><i style="background:#150B27"></i><span>20</span><b style="color:#9A93B0">CREAM</b></div><div class="rc"><i style="background:#080F2D"></i><span>22</span><b style="color:#9A93B0">CREAM</b></div></div>
+      </div>
+    </div>
+    <div class="zone">
+      <div class="hd">WHERE A GROUND MAY SIT &mdash; AND WHY THE PALETTE LOOKED SO SMALL</div>
+      <div class="zbar">
+        <i class="ok" style="flex:4"><span>0&ndash;4%<br>CREAM HERO</span></i>
+        <i class="no" style="flex:47"><span>DEAD ZONE &mdash; 4% to 51% &mdash; NO LEGAL COLOUR REACHES 10:1</span></i>
+        <i class="ok2" style="flex:49"><span>51&ndash;100%<br>INK HERO</span></i>
+      </div>
+    </div>
+    <div class="note">
+      <b>The dead zone is arithmetic, not taste.</b> A bright hero would have to exceed white
+      and a dark one go below black. It is exactly why the shipped tokens are #0D0B09 and
+      #DCD8D0 with nothing between &mdash; and it constrains only LUMINANCE. Hue is free, so any
+      colour at all is available provided it is very dark or very pale.<br>
+      <b>Blue was never banned.</b> &sect;4 says blue DARKENS and shifts most, which rules it
+      out as small text &mdash; not as a ground, and not as a bright hero with margin. Sky at
+      11.9:1 can lose a third of its luminance and still clear the text floor.<br>
+      Every ramp step is <b>checked, not chosen</b> &mdash; one that cleared neither hero at
+      10:1 stops this file building.
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script data-dc-script data-props='{"$preview":{"width":960,"height":540}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

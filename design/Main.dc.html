@@ -29,61 +29,31 @@ a{color:#FFB000;} a:hover{color:#ECE7E0;}
   font-family:"Archivo",Roboto,"Helvetica Neue",Arial,sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-/* The safe inset, measured: no overscan on this panel, so 1.5% not 3%. */
 .safe{position:relative; width:100%; height:100%; padding:8px 14px;}
-.digit{
-  display:block; text-align:center; font-weight:800; line-height:1;
-  color:var(--time); font-variant-numeric:tabular-nums;
-  font-feature-settings:"tnum" 1;
-}
-/* Duty-cycled: the most static bright shape on screen, so its exposure is
-   halved. It also carries liveness, which is what permits a one-minute
-   render period. CSS-driven, so it costs no JS tick. */
-@keyframes df-sep{0%,49.9%{opacity:1;} 50%,100%{opacity:0.32;}}
-.sep-anim{animation:df-sep 2s infinite;}
 .row{
-  display:flex; align-items:baseline; font-weight:600; line-height:1.2;
-  letter-spacing:0.34em; margin-right:-0.34em; text-transform:uppercase;
-  color:var(--ink-dim);
+  display:flex; align-items:baseline; font-size:44px; font-weight:600;
+  line-height:1.2; letter-spacing:0.34em; margin-right:-0.34em;
+  text-transform:uppercase; color:var(--ink-dim); white-space:nowrap;
 }
+/* The second hand sweeps in 60 discrete steps rather than gliding. Cheaper --
+   one composite a second instead of continuous animation on a box that
+   throttles freely -- and mechanical, which is the point of the object.
+   CSS-driven, so it costs no JS tick, exactly like the old separator. */
+@keyframes df-sweep{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+.sweep{ transform-origin:250px 250px; animation:df-sweep 60s steps(60) infinite; }
 
-.platform{
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  width:100%; height:100%;
-  /* The digits' ink sits 14px below the group's box centre, so half of this
-     padding lifts it onto the true optical centre. */
-  padding-bottom:28px;
-}
-.platform .board{position:relative; display:flex; align-items:center; justify-content:center;}
-.platform .digit{width:188px; font-size:267px;}
-.platform .digit + .digit{margin-left:6px;}
-/* The fold is not drawn ON the digits -- it is cut OUT of them in the ground
-   colour, so it exists only where there is bright amber to interrupt. 7px,
-   comfortably above the measured 2px resolution floor. */
-.platform .fold{
-  position:absolute; left:-13px; right:-13px; top:calc(50% - 5.9px);
-  height:7px; z-index:2; background:var(--surface);
-}
-.platform .sepwrap{display:flex; align-items:center; justify-content:center; padding:0 26px;}
-.platform .sep{display:flex; flex-direction:column; justify-content:center; gap:55px; margin-top:-2.4px;}
-.platform .sep i{display:block; width:28px; height:28px; background:var(--time);}
-.platform .row{font-size:44px; margin-top:18px;}
+.station{display:flex; align-items:center; justify-content:flex-start; gap:56px;
+         width:100%; height:100%; padding-left:10px;}
+.station .meta{display:flex; flex-direction:column; gap:18px;}
 
   </style>
 </helmet>
 
 <div class="wall" data-theme="{{theme}}">
   <div class="safe">
-    <div class="platform">
-      <div class="board">
-        <span class="digit">1</span>
-        <span class="digit">8</span>
-        <span class="sepwrap"><span class="sep sep-anim"><i></i><i></i></span></span>
-        <span class="digit">4</span>
-        <span class="digit">2</span>
-        <span class="fold"></span>
-      </div>
-      <div class="row"><span>FRI&nbsp; 21 AUG</span></div>
+    <div class="station">
+      <svg width="500" height="500" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg"><circle cx="250" cy="250" r="244" fill="none" stroke="var(--ink-dim)" stroke-width="6"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(6.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(12.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(18.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(24.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(36.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(42.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(48.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(54.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(66.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(72.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(78.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(84.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(96.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(102.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(108.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(114.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(126.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(132.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(138.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(144.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(156.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(162.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(168.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(174.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(186.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(192.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(198.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(204.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(216.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(222.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(228.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(234.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(246.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(252.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(258.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(264.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(276.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(282.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(288.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(294.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(306.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(312.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(318.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(324.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(336.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(342.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(348.0 250 250)"/><rect x="248.0" y="18" width="4" height="14" fill="var(--ink-dim)" transform="rotate(354.0 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(0 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(30 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(60 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(90 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(120 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(150 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(180 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(210 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(240 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(270 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(300 250 250)"/><rect x="244.0" y="18" width="12" height="36" fill="var(--ink-dim)" transform="rotate(330 250 250)"/><rect x="239.0" y="100.0" width="22" height="150.0" fill="var(--time)" transform="rotate(200.00 250 250)"/><rect x="243.0" y="38.0" width="14" height="212.0" fill="var(--time)" transform="rotate(240.00 250 250)"/><g class="sweep" style="animation-delay:-32s"><rect x="247" y="34" width="6" height="230" fill="var(--ink-dim)"/></g><circle cx="250" cy="250" r="12" fill="var(--surface)"/></svg>
+      <div class="meta"><span class="row">FRI</span><span class="row">21 AUG</span></div>
     </div>
   </div>
 </div>
