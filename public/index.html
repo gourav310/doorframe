@@ -99,12 +99,12 @@
   --safe-x: 14px;
   --safe-y: 8px;
 
-  /* Exceeds --fs-hero deliberately: §2 says type must be far larger than feels
-     right on a laptop. 101mm of cap height, subtending 100 arc-minutes at 3.5 m
-     -- five times the comfort threshold. Four slots plus the separator occupy
-     844px of the 932px safe width, leaving room for the drift. */
-  --fs-clock: 267px;
-  --fs-slot:  188px;   /* 0.701em at --fs-clock -- Archivo's tabular advance */
+  /* The word clock. Both sizes are far above the 20' floor §3 sets, and the
+     hour is deliberately the only thing on the page at glance scale. The
+     longest phrase -- TWENTY FIVE / PAST / TWELVE -- is what fixes them: it
+     has to sit inside the 932px safe width at these sizes, and does. */
+  --fs-word-lead: 96px;  /* cap 36mm - 36' at 3.5m */
+  --fs-word-hour: 168px; /* cap 64mm - 63' at 3.5m */
   --fs-boardrow: 44px; /* the date. cap 17mm, 16' at 3.5m -- readable from ~2.9m,
                           which is right for something not glance-critical. */
 
@@ -203,24 +203,27 @@ body {
 .view.is-active { display: block; }
 
 /* ============================================================================
-   CLOCK -- "Platform"
+   CLOCK -- "Words"
 
    The subject is a threshold object, not a dashboard: read mid-stride, arriving
-   or leaving. So the vernacular is the departure board -- sodium amber, a fold
-   running through the figures, a tracked board row beneath.
+   or leaving. A word clock is exactly the case for that -- you are told the
+   time the way a person standing there would tell you it, and at this scale the
+   phrase is legible before you have decided to read it.
 
-   WHY THERE ARE NO TILES. An earlier pass drew each digit in an outlined,
-   recessed tile. It looked right on a laptop and would have been invisible on
-   the wall: the tile edge sat at 1.60:1 and the fold highlight was 1px, and §7
-   forbids brightening either, because a bright static hairline is the worst
-   burn-in shape there is. A TN panel at brightness 50, viewed off-axis from
-   above eye level, simply does not render detail at that contrast.
+   Superseded the four-digit "Platform" face (DESIGN-GUIDELINES.md §10), whose
+   rules still govern everything here.
 
-   So every mark left on this page is carried by shape, scale, or the amber
-   itself -- an 11:1 edge, the only one guaranteed to survive the panel. The
-   fold is not drawn ON the digits; it is cut OUT of them in the ground colour,
-   so it exists exactly where there is bright amber to interrupt and nowhere
-   else. That is also what a real flap board looks like.
+   WHY THERE ARE NO TILES, AND NO HAIRLINES, which is the rule §10 bought and
+   this face inherits: an earlier pass drew each digit in an outlined, recessed
+   tile. It looked right on a laptop and would have been invisible on the wall --
+   the tile edge sat at 1.60:1, and §11 later measured the real resolution floor
+   at 2 CSS px, so the 1px fold highlight could never have rendered either. Every
+   mark on this page is therefore carried by shape, scale, or the amber itself,
+   which is an 11:1 edge and the only one guaranteed to survive the panel.
+
+   TWO COSTS, BOTH DELIBERATE. It rounds to five minutes, so it cannot answer
+   "am I late". It is 12-hour, so it carries no AM/PM -- ambiguous in principle,
+   not in a hallway with daylight in it.
 
    Nothing here relies on a subtle value difference. Nothing here was judged by
    eye on a Retina display.
@@ -228,84 +231,70 @@ body {
 #view-clock {
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
+  /* Left-aligned, not centred. The phrase changes length every five minutes;
+     centring would swing the whole block sideways each time, and a flush left
+     edge is the only thing that holds still. */
+  align-items: flex-start;
   gap: 0;
-  /* Optical centring, computed from the font metrics rather than nudged by eye.
-     The digits' ink sits 14px below the group's box centre, so the group is
-     lifted by half of this padding to put the ink on the true centre. */
-  padding-bottom: 28px;
+  padding-left: 6px;
+  /* Optical centring, and a compromise rather than a correction. A three-line
+     phrase and a bare hour pull opposite ways -- computed from the metrics, the
+     three-line case sits ~11px high and the one-line case ~10px low, because
+     the lead line's dead ascender space above does not balance the row's dead
+     descender space below at both lengths. 10px splits it, leaving each about
+     5px out: 2.8mm on the panel, well under an arc-minute at any real distance.
+     A single value cannot do better; per-length correction is not worth it. */
+  padding-bottom: 10px;
 }
 
-.board {
-  position: relative;
+/* The two lead lines -- TWENTY, TO. Dimmer and smaller than the hour on
+   purpose: they qualify it, they are not the thing being read. */
+.lead {
+  font-family: "Archivo", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--fs-word-lead);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+/* Empty on the exact hour, when the wall simply says SEVEN. Collapsed rather
+   than hidden so the group re-centres instead of leaving a hole. */
+.lead:empty { display: none; }
+
+/* The hour. The only thing on the page at glance scale, and the only amber. */
+.hour {
   display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-/* Fixed slots. The font's tabular figures are requested below, but the slot is
-   what actually guarantees the layout cannot shift when a digit changes -- it
-   holds even if the webfont never loads and Roboto stands in. */
-.digit {
-  display: block;
-  width: var(--fs-slot);
-  text-align: center;
+  gap: 22px;
   font-family: "Archivo", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: var(--fs-clock);
+  font-size: var(--fs-word-hour);
   font-weight: 800;
   line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   color: var(--time);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
+  margin-top: 6px;
+  white-space: nowrap;
 }
 
-/* Tight inside each pair: the eye reads hours and minutes as two units before
-   it reads four digits. */
-.digit + .digit { margin-left: 6px; }
+/* Liveness. Platform carried this on its separator squares; with the digits
+   gone something still has to move, because a stopped clock in a hallway is
+   worse than no clock and a one-minute render period is only defensible if the
+   page visibly ticks. CSS-driven, so it costs no JS tick.
 
-/* The fold. One continuous line across the whole board, in the ground colour,
-   sitting on the cap-height centre rather than the line-box centre -- digits
-   have no descenders, so their ink rides 2.4px high at this size (Archivo
-   capHeight 686 / asc 878 / desc -210 @ 1000upm). Dark on dark, so it is
-   visible only where it crosses amber, which is precisely correct. */
-.fold {
-  position: absolute;
-  left: -13px;
-  right: -13px;
-  top: calc(50% - 5.9px);
-  height: 7px;
-  z-index: 2;
-  background: var(--surface);
-}
-
-.board__sep {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 26px;
-}
-
-/* Two squares, not a colon. A typographic colon is a small round mark arguing
-   with four hard-edged figures; squares belong to the same object. Their gap
-   clears the fold, so the fold passes between them rather than cutting them. */
-.sep {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 55px;
-  margin-top: -2.4px;   /* same cap-height centring as the fold */
-  /* Duty-cycled: the most static bright shape on the screen, and the liveness
-     signal that lets the board run at one render a minute. CSS-driven, so it
-     costs no JS tick and it keeps working at a one-minute render period. */
-  animation: df-sep 2s infinite;
-}
-
-.sep i {
+   It sits after the hour word rather than in a fixed spot, so it travels with
+   the phrase length -- better for burn-in than a separator that never moved. */
+.pulse {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
+  flex: none;
   background: var(--time);
+  animation: df-sep 2s infinite;
 }
 
 @keyframes df-sep {
@@ -313,10 +302,10 @@ body {
   50%, 100%   { opacity: 0.32; }
 }
 
-/* A leaf dropping. Only the digit that actually changed animates, so a normal
-   minute moves one figure and the top of the hour moves all four. Kept small --
-   there is no tile to clip against now, so a large travel would read as a jump. */
-.digit.is-flap { animation: df-flap 380ms ease-out; transform-origin: 50% 0; }
+/* A leaf dropping, inherited from the flap board. Only a line whose text
+   actually changed animates, so most five-minute turns move one line and the
+   top of the hour moves all three. */
+.is-flap { animation: df-flap 380ms ease-out; transform-origin: 50% 0; }
 
 @keyframes df-flap {
   0%   { transform: translateY(-7%) scaleY(0.9); opacity: 0.3; }
@@ -329,20 +318,20 @@ body {
 .row {
   display: flex;
   align-items: baseline;
-  justify-content: center;
   gap: 24px;
   font-family: "Archivo", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: var(--fs-boardrow);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.34em;
-  /* Two corrections, both measured. Horizontally, letter-spacing leaves trailing
-     space after the final glyph and pushes the tracked row ~19px left of centre;
-     cancel it at the end, not the start. Vertically, the digits' line box holds
-     44.3px of dead descender space below their baseline, so a nominal gap reads
-     far larger than specified -- 18px of box spacing yields a 73px visual gap. */
+  /* letter-spacing leaves trailing space after the final glyph, which widens
+     the row's box past its ink. Cancelled at the end, not the start -- the row
+     is flush left with the phrase above it and the ink edges must agree. */
   margin-right: -0.34em;
-  margin-top: 18px;
+  /* The hour's line box holds dead descender space below its baseline, so a
+     nominal gap reads far larger than specified. 26px yields ~62px of visual
+     separation, which is what puts the date clearly outside the phrase. */
+  margin-top: 26px;
   text-transform: uppercase;
   color: var(--ink-dim);
 }
@@ -356,10 +345,10 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   #drift { transition: none; }
-  .digit.is-flap { animation: none; }
+  .is-flap { animation: none; }
   /* No motion, but never parked at maximum luminance either -- burn-in
      mitigation is not a motion preference. */
-  .sep { animation: none; opacity: 0.62; }
+  .pulse { animation: none; opacity: 0.62; }
 }
 
 /* ============================================================================
@@ -391,9 +380,9 @@ html[data-dev="1"] #dev { display: block; }
 /* Diagnostics need room, so dev mode shrinks the clock rather than letting the
    strip cover it. Judge the real composition on the plain URL. */
 html[data-dev="1"] {
-  --fs-clock: 140px;
-  --fs-slot:   99px;
-  --fs-boardrow: 26px;
+  --fs-word-lead: 30px;
+  --fs-word-hour: 52px;
+  --fs-boardrow: 16px;
 }
 
 /* Resolution probe. 1280 output pixels reach the panel across a 960px viewport,
@@ -419,11 +408,14 @@ html[data-dev="1"] {
 #dev-readout div.wide { grid-column: 1 / -1; white-space: normal; word-break: break-all; }
 #dev-readout b { color: var(--accent); font-weight: 700; }
 
-/* Lift the board so the board row clears the diagnostic strip. */
+/* Park the phrase in the band between the stripe blocks and the readout strip.
+   Three lines plus the date need ~154px there, which is what the shrunk sizes
+   above are for. The composition in dev mode is therefore not the composition
+   -- that is the point of the strip, and why it says to judge on the plain URL. */
 html[data-dev="1"] #view-clock {
   justify-content: flex-start;
   padding-bottom: 0;
-  padding-top: 95px;   /* clears the stripe blocks, which sit at the top */
+  padding-top: 92px;   /* clears the stripe blocks, which sit at the top */
 }
 
 /* True viewport edge, unscaled. If any side is clipped or missing on the wall,
@@ -466,14 +458,9 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
 
       <div class="view" id="view-clock">
 
-        <div class="board">
-          <span class="digit" id="d0">-</span>
-          <span class="digit" id="d1">-</span>
-          <span class="board__sep"><span class="sep"><i></i><i></i></span></span>
-          <span class="digit" id="d2">-</span>
-          <span class="digit" id="d3">-</span>
-          <span class="fold"></span>
-        </div>
+        <div class="lead" id="w0"></div>
+        <div class="lead" id="w1"></div>
+        <div class="hour"><span id="w2">&mdash;</span><span class="pulse"></span></div>
 
         <div class="row">
           <span class="row__place" id="place"></span><span class="row__sep" id="placesep">&middot;</span><span class="row__date" id="date">&mdash;</span>
@@ -754,29 +741,75 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
   // Set it to a place and it appears in amber at the head of the board row.
   var PLACE = '';
 
-  // Only the digit that actually changed animates, so a normal minute flaps one
-  // leaf and the top of the hour flaps all four.
-  function setDigit(el, ch) {
-    if (!el || el.textContent === ch) { return; }
-    el.textContent = ch;
+  /* --------------------------------------------------------------------------
+     The phrase.
+
+     Rounded to the nearest five minutes, which is what a word clock is: it
+     tells you the time the way a person would, and a person does not say
+     "eighteen minutes to seven".
+
+     EVERY STRING HERE IS UPPERCASE A-Z AND NOTHING ELSE, and that is a hard
+     constraint rather than a style choice. The inlined Archivo subset carries
+     exactly `space 0-9 : A-Z ·` -- 39 glyphs. Any other character silently
+     falls back to Roboto mid-word, which on the wall reads as a broken font.
+     No apostrophe exists, which is why the exact hour is bare -- at seven the
+     wall simply says SEVEN, rather than a mis-set SEVEN OCLOCK.
+     ----------------------------------------------------------------------- */
+  var HOURS = ['TWELVE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE',
+               'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN'];
+
+  // Indexed by the rounded five-minute bucket. 0 is absent on purpose: the
+  // exact hour has no qualifier and both lead lines go empty.
+  var QUALIFY = {
+     5: ['FIVE',        'PAST'],
+    10: ['TEN',         'PAST'],
+    15: ['QUARTER',     'PAST'],
+    20: ['TWENTY',      'PAST'],
+    25: ['TWENTY FIVE', 'PAST'],
+    30: ['HALF',        'PAST'],
+    35: ['TWENTY FIVE', 'TO'],
+    40: ['TWENTY',      'TO'],
+    45: ['QUARTER',     'TO'],
+    50: ['TEN',         'TO'],
+    55: ['FIVE',        'TO']
+  };
+
+  // Returns [lead1, lead2, hourWord]. Past the half hour the phrase counts down
+  // to the NEXT hour, and a 23:58 that rounds up to 60 has to carry into it --
+  // hence the increment before the modulo, never after.
+  function phrase(d) {
+    var m = Math.round(d.getMinutes() / 5) * 5;
+    var h = d.getHours();
+    if (m > 30) { h += 1; }
+    if (m === 60) { m = 0; }
+    var q = QUALIFY[m] || ['', ''];
+    return [q[0], q[1], HOURS[((h % 12) + 12) % 12]];
+  }
+
+  // Only a line whose text actually changed animates, so most five-minute turns
+  // flap one line and the top of the hour flaps all three.
+  function setLine(el, s) {
+    if (!el || el.textContent === s) { return; }
+    el.textContent = s;
     el.classList.remove('is-flap');
     void el.offsetWidth;           // force reflow so the animation restarts
     el.classList.add('is-flap');
   }
 
   registerView('clock', {
-    // No seconds. A departure board does not count them, the colon carries
-    // liveness, and a minute period is 1440 renders a day instead of 86400.
-    // The tick engine reads this value -- changing it to 1000 needs nothing else.
+    // No seconds, and nothing below five minutes to show either. The pulse
+    // carries liveness, and a minute period is 1440 renders a day instead of
+    // 86400. The tick engine reads this value -- changing it needs nothing else.
     period: 60000,
-    digits: null,
+    lines: null,
     dateEl: null,
     lastDate: '',
 
     mount: function () {
-      this.digits = [
-        document.getElementById('d0'), document.getElementById('d1'),
-        document.getElementById('d2'), document.getElementById('d3')
+      this.lines = [
+        document.getElementById('w0'),
+        document.getElementById('w1'),
+        document.getElementById('w2')
       ];
       this.dateEl = document.getElementById('date');
 
@@ -790,10 +823,9 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
     },
 
     render: function (d) {
-      // 24-hour, zero-padded: always four digits, always four slots.
-      var t = pad2(d.getHours()) + pad2(d.getMinutes());
-      for (var i = 0; i < 4; i++) {
-        setDigit(this.digits[i], t.charAt(i));
+      var p = phrase(d);
+      for (var i = 0; i < 3; i++) {
+        setLine(this.lines[i], p[i]);
       }
 
       // Day-first, the order actually used here and the order a board prints.
@@ -952,9 +984,9 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
         ' err' + state.errors),
       // Apparent size, which is what legibility depends on. §3 wants 20' for
       // comfortable reading; the clock should read many times that.
-      cell('apparent', '<b>' + apparent('clock', 267, 3.5) + '</b> &nbsp; ' +
-        apparent('row', 44, 3.5) + ' &nbsp; ' +
-        apparent('micro', 24, 1.5) + ' &nbsp; (target 20\')', true),
+      cell('apparent', '<b>' + apparent('hour', 168, 3.5) + '</b> &nbsp; ' +
+        apparent('lead', 96, 3.5) + ' &nbsp; ' +
+        apparent('row', 44, 3.5) + ' &nbsp; (target 20\')', true),
       cell('reload', (state.breaker ? '<b>BREAKER</b>'
         : (state.dev ? 'off(dev)' : 'armed')) + ' n' + reloadLog().length)
     ];

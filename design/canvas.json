@@ -1,0 +1,121 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 960,
+      "h": 540,
+      "title": "Platform \u2014 on the wall now",
+      "print": "fixed"
+    },
+    {
+      "file": "Stacked.dc.html",
+      "x": 1060,
+      "y": 0,
+      "w": 960,
+      "h": 540,
+      "title": "Stacked",
+      "print": "fixed"
+    },
+    {
+      "file": "ReverseBoard.dc.html",
+      "x": 2120,
+      "y": 0,
+      "w": 960,
+      "h": 540,
+      "title": "Reverse board",
+      "print": "fixed"
+    },
+    {
+      "file": "Signal.dc.html",
+      "x": 0,
+      "y": 840,
+      "w": 960,
+      "h": 540,
+      "title": "Signal",
+      "print": "fixed"
+    },
+    {
+      "file": "Words.dc.html",
+      "x": 1060,
+      "y": 840,
+      "w": 960,
+      "h": 540,
+      "title": "Words",
+      "print": "fixed"
+    },
+    {
+      "file": "BoardSlots.dc.html",
+      "x": 2120,
+      "y": 840,
+      "w": 960,
+      "h": 540,
+      "title": "Board with slots",
+      "print": "fixed"
+    },
+    {
+      "file": "Tokens.dc.html",
+      "x": 1060,
+      "y": 1680,
+      "w": 960,
+      "h": 540,
+      "title": "Tokens and floors",
+      "print": "fixed"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "main",
+      "x": 0,
+      "y": -168,
+      "w": 500,
+      "text": "PLATFORM \u2014 the control.\nRebuilt to the pixel from index.html so the others have something honest to sit beside.\nCap 101mm, 100' at 3.5 m. Moving: separator duty-cycles (visible here); the changed digit flaps 380ms (cannot show in a still)."
+    },
+    {
+      "id": "stacked",
+      "x": 1060,
+      "y": -168,
+      "w": 500,
+      "text": "STACKED \u2014 biggest figures available.\nHeight-bound instead of width-bound: cap 114mm, ~13% larger than Platform, and half the width freed for the date.\nDeletes the separator, which was the brightest static shape on the panel \u2014 liveness moves to one 24px square. Tradeoff: hours and minutes stop reading as one horizontal object, which is the thing a departure board does well."
+    },
+    {
+      "id": "reverseboard",
+      "x": 2120,
+      "y": -168,
+      "w": 500,
+      "text": "REVERSE BOARD \u2014 the tile idea, done in a way that survives.\nContrast is symmetric, so knocked-out digits keep the same 10.72:1 that the 1.60:1 outlined tiles of the first pass never had.\nWARNING, and it is a real one: 31% of the panel becomes a bright static amber field. That is the worst burn-in shape \u00a77 knows, and it will glare in a dark hallway at night. Plausible as light-theme-only, or with the blocks much smaller."
+    },
+    {
+      "id": "signal",
+      "x": 0,
+      "y": 672,
+      "w": 500,
+      "text": "SIGNAL \u2014 asymmetric.\nContent hugs the lower left; the upper right is empty on purpose. Reads as composed rather than defaulted, and parks the ink somewhere the \u00b110px drift does not reach.\nThe amber platform edge bleeds off the right edge. Cap 96mm. Tradeoff: an off-centre composition is less forgiving if a future panel does overscan."
+    },
+    {
+      "id": "words",
+      "x": 1060,
+      "y": 672,
+      "w": 500,
+      "text": "WORDS \u2014 the one real departure.\nA threshold object read mid-stride is exactly the case a word clock is for. Hour carried by size, position and colour, never colour alone.\nTradeoffs, both real: slower to parse than four digits, and it rounds to the nearest five minutes, so it cannot answer 'am I late'. Needs the full A\u2013Z subset, which the shipped font already has."
+    },
+    {
+      "id": "boardslots",
+      "x": 2120,
+      "y": 672,
+      "w": 500,
+      "text": "BOARD WITH SLOTS \u2014 what happens when the data layer lands.\nClock drops to cap 64mm (63' at 3.5 m, still 3x the floor) to buy three rows at --fs-body, which is exactly the 20' room-readable minimum.\nLABEL and VALUE are literal placeholders \u2014 there is no data layer yet and nothing here is a real feature. The rules are 4px because 1px does not render on this panel."
+    },
+    {
+      "id": "tokens",
+      "x": 1060,
+      "y": 1512,
+      "w": 500,
+      "text": "The rules, on the canvas rather than in a file.\nRatios are tools/contrast.py output; cap heights are 0.3797 x px. No new hex was introduced anywhere on this canvas \u2014 every colour above is an existing token."
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

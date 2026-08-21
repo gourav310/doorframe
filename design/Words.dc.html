@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+@font-face{font-family:"Archivo";font-weight:800;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2");}
+.wall{
+  --surface:#0D0B09; --surface-raised:#1A1714; --surface-sunken:#070605;
+  --tile-edge:#3A342C; --ink:#ECE7E0; --ink-dim:#ABA49B;
+  --accent:#FFB000; --line:#2C2823; --time:#FFB000;
+}
+.wall[data-theme="light"]{
+  --surface:#DCD8D0; --surface-raised:#CBC6BC; --surface-sunken:#CFC9BF;
+  --tile-edge:#ADA79C; --ink:#171512; --ink-dim:#332D26;
+  --accent:#3B1C00; --line:#B4AFA4; --time:#171512;
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+body{margin:0;background:#0D0B09;}
+a{color:#FFB000;} a:hover{color:#ECE7E0;}
+.wall{
+  position:relative; width:960px; height:540px; overflow:hidden;
+  background:var(--surface); color:var(--ink);
+  font-family:"Archivo",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+/* The safe inset, measured: no overscan on this panel, so 1.5% not 3%. */
+.safe{position:relative; width:100%; height:100%; padding:8px 14px;}
+.digit{
+  display:block; text-align:center; font-weight:800; line-height:1;
+  color:var(--time); font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1;
+}
+/* Duty-cycled: the most static bright shape on screen, so its exposure is
+   halved. It also carries liveness, which is what permits a one-minute
+   render period. CSS-driven, so it costs no JS tick. */
+@keyframes df-sep{0%,49.9%{opacity:1;} 50%,100%{opacity:0.32;}}
+.sep-anim{animation:df-sep 2s infinite;}
+.row{
+  display:flex; align-items:baseline; font-weight:600; line-height:1.2;
+  letter-spacing:0.34em; margin-right:-0.34em; text-transform:uppercase;
+  color:var(--ink-dim);
+}
+
+.words{
+  display:flex; flex-direction:column; justify-content:center;
+  width:100%; height:100%; padding-left:6px; padding-bottom:12px;
+}
+.words .lead{
+  font-size:96px; font-weight:800; line-height:0.98; letter-spacing:0.04em;
+  color:var(--ink-dim); text-transform:uppercase;
+}
+.words .hour{
+  font-size:168px; font-weight:800; line-height:1.0; letter-spacing:0.02em;
+  color:var(--time); text-transform:uppercase; margin-top:6px;
+}
+.words .row{font-size:44px; margin-top:34px;}
+
+  </style>
+</helmet>
+
+<div class="wall" data-theme="{{theme}}">
+  <div class="safe">
+    <div class="words">
+      <div class="lead">TWENTY</div>
+      <div class="lead">TO</div>
+      <div class="hour">SEVEN</div>
+      <div class="row"><span>FRI&nbsp; 21 AUG</span></div>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Wall"},"$preview":{"width":960,"height":540}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>

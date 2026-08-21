@@ -4,7 +4,9 @@ A wall clock for a repurposed 24" monitor mounted by the flat entrance, driven b
 Fiber STB loading a URL in JioPages. One static page, no build step, no dependencies, no
 network needed after load.
 
-v1 is a clock and nothing else.
+v1 is a clock and nothing else. It is a **word clock** — it says `TWENTY / TO / SEVEN`
+rather than `18:42`, rounded to the nearest five minutes, and on the hour it just says
+`SEVEN`. The reasoning, and the two things that costs, are in §12 of the guidelines.
 
 ```
 open index.html            # works from file://
@@ -61,7 +63,9 @@ A stopped clock in a hallway is worse than no clock, so this is the part that ma
   fault into an infinite reload loop, and the display spends its life on `about:blank`. A
   degraded clock beats a reload loop.
 - **Burn-in mitigation** runs on a 24-position drift, one step per minute, inside the safe
-  area, with the separator duty-cycled. See §7 of the guidelines.
+  area, and the amber liveness mark is duty-cycled — it is the most static bright shape on
+  the page, and because it sits after the hour word it also moves as the phrase changes
+  length. See §7 and §12 of the guidelines.
 - **No network at all** is a supported state. Nothing is fetched after load.
 
 Known and accepted: the page reads the STB's system clock. If the STB boots with no

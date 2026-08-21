@@ -73,7 +73,8 @@ basis 1 px = 0.5535 mm on the panel, so the two anchors from the rationale above
 
 | Token | Role | Size | Cap height | At 3.5 m | At 1.5 m |
 |---|---|---|---|---|---|
-| `--fs-clock` | The clock. Not part of the scale — see §10 | 267px | 101mm | 100′ | 232′ |
+| `--fs-word-hour` | The clock's hour word. Not part of the scale — see §12 | 168px | 64mm | 63′ | 147′ |
+| `--fs-word-lead` | Its two lead lines — see §12 | 96px | 36mm | 36′ | 84′ |
 | `--fs-hero` | The one thing the page exists to show | 225px | 85mm | 84′ | 196′ |
 | `--fs-display` | Secondary large figures | 112px | 43mm | 42′ | 97′ |
 | `--fs-title` | Section headings | 72px | 27mm | 27′ | 63′ |
@@ -339,7 +340,7 @@ do change slowly. Mitigation is structural, not optional.
   holds the same value for long.
 - **No permanently-maximum-luminance element.** Nothing sits at the brightest value in the
   palette indefinitely. If something must always be lit, it gets duty-cycled.
-- **Duty-cycle the separator.** A clock's colon is the single most static bright shape on
+- **Duty-cycle the liveness mark.** A clock's colon is the single most static bright shape on
   the screen. Blinking it halves its exposure and reads as a liveness signal at the same
   time. Driven by a CSS `steps()` keyframe so it costs no JS tick and works even when the
   render period is a full minute.
@@ -446,8 +447,10 @@ which proves the fit transform works rather than merely appearing to.
 
 ## 10. Visual direction — "Platform" **[added]**
 
-The v1 clock face. Written here rather than left in the CSS so the reasoning survives
-the next redesign.
+**Superseded as the shipped face by §12 "Words".** Kept in full, and not as history: the
+rule it bought — *if a mark depends on a subtle value difference, it does not exist on this
+display* — governs §12 and everything after it. The geometry below describes the
+four-digit face that is no longer on the wall; the reasoning does not expire with it.
 
 ### The idea
 
@@ -672,3 +675,84 @@ heavy exposure boost. **Do not judge luminance or black level from a photo.** Us
 for numbers and geometry; use your eyes for brightness.
 
 ---
+
+## 12. Visual direction — "Words" **[added]**
+
+The shipped clock face, replacing §10's four digits. Same brief, same panel, same rules —
+a different answer to what a threshold object should say.
+
+### The idea
+
+§10 established the subject: something read mid-stride, arriving or leaving, by someone not
+stopping to look. A word clock takes that further than a departure board does. It tells you
+the time the way a person standing in the hall would tell you it, and at this scale the
+phrase registers before you have decided to read it.
+
+```
+TWENTY          --fs-word-lead   ink-dim
+TO              --fs-word-lead   ink-dim
+SEVEN ·         --fs-word-hour   time (amber), with the liveness mark
+FRI  21 AUG     --fs-boardrow    ink-dim
+```
+
+The hour is the only thing at glance scale and the only amber on the page. It is carried by
+size, position **and** colour, never by colour alone — §4's rule, and it matters more here
+than it did with digits, because the light theme has no amber at all: `--time` is ink there,
+so size and position are all that survive the handover.
+
+### The glyph subset is a hard constraint, not a style choice
+
+The inlined Archivo subset is exactly **`space 0-9 : A-Z ·`** — 39 glyphs, verified against
+the font that ships in the page. Any other character silently falls back to Roboto
+*mid-word*, which on the wall reads as a broken font rather than as a missing character.
+
+This is why every string is uppercase, and why **the exact hour is bare**: there is no
+apostrophe, so seven o'clock is rendered `SEVEN` rather than a mis-set `SEVEN OCLOCK`. That
+turned out to be the better design anyway — on the hour, the wall simply says the hour.
+
+Anything added to the phrase table must be checked against those 39 glyphs first. Adding a
+glyph means re-running `tools/build-font.sh`, which needs the source Archivo TTF.
+
+### Two costs, both accepted
+
+- **It rounds to five minutes.** A word clock that says "eighteen minutes to seven" is not a
+  word clock. It cannot answer "am I late", and that is the trade.
+- **12-hour, so no AM/PM.** Ambiguous in principle; in a hallway with daylight in it, not in
+  practice. The board row can carry `· AM` / `· PM` if this ever bites — the middot is in
+  the subset — but nothing is guessed on the reader's behalf until it does.
+
+### Geometry
+
+- **Flush left, not centred.** The phrase changes length every five minutes. Centring would
+  swing the whole block sideways on each turn; a flush left edge is the only thing that
+  holds still. The empty right half is the composition, not a gap.
+- **Width.** The widest phrase is `TWENTY FIVE / PAST / ELEVEN`, measured at **874px against
+  the 946px safe edge** — 72px clear, which contains the ±10px burn-in drift with room over.
+- **Optical centring is a compromise, not a correction.** A three-line phrase sits ~11px
+  high and a bare hour ~10px low, because the lead line's dead ascender space above does not
+  balance the row's dead descender space below at both lengths. `padding-bottom: 10px`
+  splits it, leaving each about 5px out — 2.8mm on the panel, under an arc-minute at any
+  real distance. One value cannot do better and per-length correction is not worth it.
+
+### Where liveness went
+
+§10 hung liveness on the duty-cycled separator squares, which is what permits a one-minute
+render period: a stopped clock in a hallway is worse than no clock, so something must
+visibly move. The digits took the separator with them, so a **20px amber square** now
+duty-cycles on the same 2s keyframe, set after the hour word like a full stop.
+
+It sits *after the word* rather than in a fixed slot, so it travels as the phrase length
+changes — strictly better for burn-in than a separator that never moved. Under
+`prefers-reduced-motion` it parks at 0.62 rather than 1.0, because burn-in mitigation is not
+a motion preference.
+
+The flap is inherited unchanged: only a line whose text actually changed animates, so most
+five-minute turns move one line and the top of the hour moves all three.
+
+### What §11 measured, and what changed under it
+
+Nothing in §11 is invalidated — the viewport, the 2 CSS px floor, the absence of overscan
+and the arc-minute method all still hold. Only the numbers keyed to the old face move:
+§11's "type scale is correct" table reads `clock 101mm / 100′`, which was the 267px digits.
+The current face reads **hour 64mm / 63′** and **lead 36mm / 36′** at 3.5 m, both far above
+the 20′ target, and `?dev=1` reports them directly.
