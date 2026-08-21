@@ -355,7 +355,7 @@ do change slowly. Mitigation is structural, not optional.
 
 ## 8. Browser constraints (JioPages)
 
-**[added] Measured: Chromium 136.0.7103.1.** Not old. This invalidates the original
+**[added] Measured: Chromium 136.0.7103.125.** Not old. This invalidates the original
 assumption, and the restrictions below are kept as a *style* choice rather than a
 compatibility requirement — everything in the old ban list actually works.
 
@@ -542,8 +542,8 @@ Nothing in this section was judged by eye on a Retina display, and the colour de
 are computed WCAG ratios rather than impressions. But three things genuinely cannot be
 settled anywhere except the wall, and `?dev=1` exists to settle them:
 
-1. **Whether the amber is right at brightness 50, off-axis, from 3.5 m.** 10.72:1 is a
-   number; agreeable is not. Still open.
+1. ~~**Whether the amber is right at brightness 50, off-axis, from 3.5 m.**~~ 10.72:1 is a
+   number; agreeable is not. **Settled on the wall — it is right.** §11.
 2. ~~Whether Archivo loads in JioPages.~~ **It does** — §11.
 3. ~~Whether the viewport is 1366, 1280 or 980 wide, and whether overscan crops.~~
    **960×540 at dpr 2, no overscan** — §11.
@@ -614,7 +614,20 @@ adapts, but on this STB it does nothing — which also means no fractional font 
   safe inset dropped from 3% to 1.5%.
 - Clock, drift, theme-by-URL, and the tick engine all ran with `rec0 err0`.
 
-### Open
+### Nothing is open
+
+Both items that stood open here have since been closed.
+
+- ~~**Whether the light theme is too bright.**~~ **Closed.** It read as near-white in the
+  photographs, but both were taken with the diagnostic strip covering half the screen, which
+  is exactly the condition §11 warns about below — camera auto-exposure in a dark hallway
+  lifts everything. Re-checked on the plain URL: the light theme is correct as specified and
+  `--surface` needs no change.
+- ~~**Whether the amber is agreeable at brightness 50, off-axis, from 3.5 m.**~~ **Closed.**
+  It is. 10.72:1 was the computed number; the wall agrees with it.
+
+The red column below is not an open item either — it is a hardware fact with a decision
+already attached.
 
 ### The red vertical line is not a problem
 
@@ -636,10 +649,6 @@ margin.
 
 **Do not redesign around it.** Shifting the composition to dodge one dead column would cost
 real layout quality to fix something nobody can see.
-- **Whether the light theme is too bright.** It read as near-white on the wall rather than
-  the intended dimmed daylight grey. Both photographs were taken with the diagnostic strip
-  covering half the screen, so this needs re-judging on the plain URL before changing
-  `--surface`.
 ### Measured: the real resolution floor is 2 CSS px
 
 The stripe probe settled it. On the wall the **1px block renders *sparser* than the 2px

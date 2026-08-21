@@ -40,7 +40,7 @@ all answered at once:
   actually depends on. Target is 20' at the distance something must be read from. A pixel
   count means nothing without knowing the viewport width; reporting pixels against a fixed
   floor produced a false alarm on the real hardware.
-- `chrome` — **measured 136.0.7103.1.** Not the old engine the brief assumed.
+- `chrome` — **measured 136.0.7103.125.** Not the old engine the brief assumed.
 - The **1px / 2px / 3px stripe blocks**. Whichever reads as flat grey on the wall is below
   the real resolution limit. Design above it.
 - The **amber frame** at the true viewport edge. **Measured: no clipping, so no overscan.**

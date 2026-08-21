@@ -9,7 +9,7 @@
 
 <!-- Runs before first paint. Two jobs, both of which must happen with no reflow:
      stamp the theme (no flash of the wrong palette) and set the fit transform
-     (no flash of an unscaled 1366px stage). Kept deliberately tiny and dependency-free;
+     (no flash of an unscaled stage). Kept deliberately tiny and dependency-free;
      if it throws, the CSS defaults below still render a readable page. -->
 <script>
 (function () {
@@ -101,8 +101,9 @@
 
   /* The word clock. Both sizes are far above the 20' floor §3 sets, and the
      hour is deliberately the only thing on the page at glance scale. The
-     longest phrase -- TWENTY FIVE / PAST / TWELVE -- is what fixes them: it
-     has to sit inside the 932px safe width at these sizes, and does. */
+     longest phrase -- TWENTY FIVE / PAST / ELEVEN -- is what fixes them: it
+     has to sit inside the 932px safe width at these sizes, and does, reaching
+     874px against the 946px safe edge with the drift still clear. */
   --fs-word-lead: 96px;  /* cap 36mm - 36' at 3.5m */
   --fs-word-hour: 168px; /* cap 64mm - 63' at 3.5m */
   --fs-boardrow: 44px; /* the date. cap 17mm, 16' at 3.5m -- readable from ~2.9m,
@@ -133,12 +134,14 @@ html[data-theme="light"] {
 html[data-dim="true"] { filter: brightness(0.55); }
 
 /* Archivo 800 / width 112, instanced to a static axis so old Chromium never
-   needs variable-font support, subset to the 38 glyphs this page uses with tabular figures kept, and
-   inlined. 2.7 KB. Inlined rather than linked because a linked font fails in
+   needs variable-font support, subset to the 39 glyphs this page uses with
+   tabular figures kept, and inlined. 3.0 KB. Inlined rather than linked because a linked font fails in
    exactly the scenario that matters -- power back, WiFi still down -- and
    returns a fallback face with a broken layout. Roboto stays behind it: if this
    never parses, the page degrades to the system font and nothing blanks.
-   NOT YET VERIFIED ON THE STB. See DESIGN-GUIDELINES.md §3. */
+   VERIFIED ON THE STB -- the wall renders Archivo, not the fallback (§11). The
+   39-glyph subset is `space 0-9 : A-Z ·`; anything outside it falls back
+   mid-word, which is a design constraint. See DESIGN-GUIDELINES.md §3 and §12. */
 @font-face {
   font-family: "Archivo";
   font-weight: 800;
