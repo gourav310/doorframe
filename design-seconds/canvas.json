@@ -1,0 +1,73 @@
+{
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Seconds"
+    }
+  ],
+  "artboards": [
+    {
+      "file": "MarksHand.dc.html",
+      "page": "page-1",
+      "x": 0,
+      "y": 0,
+      "name": "Marks \u2014 hand"
+    },
+    {
+      "file": "MarksOrbit.dc.html",
+      "page": "page-1",
+      "x": 1060,
+      "y": 0,
+      "name": "Marks \u2014 orbit"
+    },
+    {
+      "file": "MarksArc.dc.html",
+      "page": "page-1",
+      "x": 2120,
+      "y": 0,
+      "name": "Marks \u2014 arc"
+    },
+    {
+      "file": "BoardBlocks.dc.html",
+      "page": "page-1",
+      "x": 0,
+      "y": 640,
+      "name": "Board \u2014 blocks"
+    },
+    {
+      "file": "BoardOutline.dc.html",
+      "page": "page-1",
+      "x": 1060,
+      "y": 640,
+      "name": "Board \u2014 outline"
+    },
+    {
+      "file": "BoardRail.dc.html",
+      "page": "page-1",
+      "x": 2120,
+      "y": 640,
+      "name": "Board \u2014 rail"
+    },
+    {
+      "file": "KineticCount.dc.html",
+      "page": "page-1",
+      "x": 0,
+      "y": 1280,
+      "name": "Kinetic \u2014 count"
+    },
+    {
+      "file": "KineticSweep.dc.html",
+      "page": "page-1",
+      "x": 1060,
+      "y": 1280,
+      "name": "Kinetic \u2014 sweep"
+    },
+    {
+      "file": "KineticPulse.dc.html",
+      "page": "page-1",
+      "x": 2120,
+      "y": 1280,
+      "name": "Kinetic \u2014 pulse"
+    }
+  ]
+}

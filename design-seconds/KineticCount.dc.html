@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+@font-face{font-family:"Archivo";font-weight:800;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2");}
+*,*::before,*::after{box-sizing:border-box;}
+body{margin:0;background:#0D0B09;}
+.wall{
+  position:relative; width:960px; height:540px; overflow:hidden;
+  background:var(--surface); color:var(--ink);
+  font-family:"Archivo",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.safe{position:relative; width:100%; height:100%; padding:8px 14px;}
+.row{
+  display:flex; align-items:baseline; font-size:44px; font-weight:600;
+  line-height:1.2; letter-spacing:0.34em; margin-right:-0.34em;
+  text-transform:uppercase; color:var(--ink-dim); white-space:nowrap;
+}
+.digit{
+  display:block; text-align:center; font-weight:800; line-height:1;
+  color:var(--time); font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1;
+}
+/* Seconds that MOVE rather than count are driven from CSS, exactly like the old
+   duty-cycled separator: 60 discrete steps, one composite a second, and no JS
+   tick at all. The negative animation-delay is how the shipped page would sync
+   it -- one line at mount, nothing per second thereafter. */
+@keyframes df-sweep{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+.sweep{ transform-origin:250px 250px; animation:df-sweep 60s steps(60) infinite; }
+@keyframes df-arc{ from{stroke-dashoffset:var(--c);} to{stroke-dashoffset:0;} }
+
+.kin{position:absolute; inset:0; background:#120B2A; overflow:hidden;}
+.blk{position:absolute;}
+.k1{width:216px; height:216px; left:722px; top:-70px; border-radius:50%; background:#FF5C93;}
+.k2{width:150px; height:150px; left:790px; top:396px; background:#6FD6FF;}
+.k3{width:74px; height:250px; left:388px; top:56px; background:#FFB000;}
+.panel{position:absolute; left:474px; top:118px; width:400px; height:304px; background:#B8E020;}
+.kin-in{display:flex; align-items:center; height:100%;}
+.pt{position:absolute; left:498px; top:142px; width:356px; color:#141018;}
+.pt .big{font-size:112px; letter-spacing:-0.01em; font-variant-numeric:tabular-nums;}
+.pt .sub{font-size:34px; margin-top:12px;}
+.pt .row{font-size:22px; margin-top:18px; opacity:0.72; color:#141018;}
+@keyframes kin-step{
+  0%   { transform:translate(0,0); }
+  25%  { transform:translate(-30px,14px); }
+  50%  { transform:translate(10px,-20px); }
+  75%  { transform:translate(20px,8px); }
+}
+
+.blk{animation:kin-step 8s steps(1) infinite;}
+
+/* The hour drops from 112px to 92px to buy the seconds their room. That is the
+   real cost of counting seconds on this face: the type must stay INSIDE the lime
+   panel, because a glyph that crosses onto the violet ground is exactly the
+   unverified pair this set exists to refuse. */
+.pt .big{display:flex; align-items:baseline; gap:12px; font-size:92px;}
+.pt .sec{font-size:44px; letter-spacing:0.01em; opacity:0.78;}
+
+  </style>
+</helmet>
+
+<div class="wall">
+  <div class="kin">
+    <div class="blk k1"></div>
+    <div class="blk k2"></div>
+    <div class="blk k3"></div>
+    <div class="panel"></div>
+  </div>
+  <div class="safe">
+    <div class="kin-in"><svg width="360" height="360" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg"><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(0 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(30 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(60 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(90 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(120 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(150 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(180 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(210 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(240 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(270 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(300 250 250)"/><rect x="244" y="16" width="12" height="34" fill="#F6EEDD" opacity="0.8" transform="rotate(330 250 250)"/><rect x="237.0" y="112.0" width="26" height="138.0" fill="#FFB000" transform="rotate(201.00 250 250)"/><rect x="242.0" y="54.0" width="16" height="196.0" fill="#F6EEDD" transform="rotate(252.00 250 250)"/><circle cx="250" cy="250" r="12" fill="#120B2A"/></svg></div>
+  </div>
+  <div class="pt">
+    <div class="t big"><span>18:42</span><span class="sec">23</span></div>
+    <div class="t sub">TWENTY TO SEVEN</div>
+    <div class="row">FRI&nbsp; 21 AUG</div>
+  </div>
+</div>
+
+</x-dc>
+<script data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Wall"},"$preview":{"width":960,"height":540}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>
