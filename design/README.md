@@ -58,3 +58,16 @@ never as small as these two pages assume.
 
 The seeded canvas (`doorframe-clock-faces.html`, ~2MB of editor payload) is a build
 artifact and is gitignored; the artboards are the source.
+
+## Regenerating
+
+`build-artboards.py` is the source; the `.dc.html` files are its output. It lifts the
+Archivo subset straight out of `public/index.html`, so the artboards can never drift from
+the font the wall actually renders.
+
+```
+python3 design/build-artboards.py     # from the repo root
+```
+
+A clean run reproduces every committed artboard byte for byte. The seeded canvas
+(`doorframe-*.html`, ~2MB of editor payload) is a build artifact and is gitignored.
