@@ -4,9 +4,18 @@ A wall clock for a repurposed 24" monitor mounted by the flat entrance, driven b
 Fiber STB loading a URL in JioPages. One static page, no build step, no dependencies, no
 network needed after load.
 
-v1 is a clock and nothing else. It is a **word clock** — it says `TWENTY / TO / SEVEN`
-rather than `18:42`, rounded to the nearest five minutes, and on the hour it just says
-`SEVEN`. The reasoning, and the two things that costs, are in §12 of the guidelines.
+v1 is a clock and nothing else. It ships **three faces**, and the control in the corner
+cycles them (§13):
+
+| | |
+|---|---|
+| **Arc** | a dial. Twelve batons, seconds as a rim arc filling over the minute |
+| **Rail** | a reverse board. Digits knocked out of amber, seconds as a sixty-cell rail |
+| **Count** | Kinetic. Colour blocks and a panel, seconds as digits |
+
+The word clock that shipped first is gone; §12 records what it was and why. None of the
+three carries a phrase. The date row stays — it is the one thing on the wall a glance
+cannot infer.
 
 ```
 open index.html            # works from file://
@@ -19,13 +28,16 @@ tools/serve.sh             # or over HTTP, which is how localStorage behaves on 
 |---|---|
 | `/` | the wall page |
 | `/?dev=1` | diagnostics — read this once on the real panel, see below |
+| `/?face=arc\|rail\|count` | pick a face (default `arc`) |
 | `/?theme=light` | light palette |
 | `/?theme=dark` | dark palette (the default) |
 | `/?theme=auto` | by clock: light 07:00–19:30 |
 
-The URL parameter is the real remote control: there is no input device at the display, so
-changing the STB's homepage URL is how you change anything. A manual choice made with the
-`?dev=1` toggle persists in `localStorage`; the URL always overrides it.
+The URL parameter is still the real remote control: there is no input device at the
+display, so changing the STB's homepage URL is how you change anything from elsewhere. Two
+controls now sit on the page as well, bottom-right on every face and deliberately tiny — a
+half-filled disc for the theme, three cells for the face. A choice made with either
+persists in `localStorage`; the URL always overrides it.
 
 ## Read `?dev=1` on the wall first
 
@@ -63,9 +75,10 @@ A stopped clock in a hallway is worse than no clock, so this is the part that ma
   fault into an infinite reload loop, and the display spends its life on `about:blank`. A
   degraded clock beats a reload loop.
 - **Burn-in mitigation** runs on a 24-position drift, one step per minute, inside the safe
-  area, and the amber liveness mark is duty-cycled — it is the most static bright shape on
-  the page, and because it sits after the hour word it also moves as the phrase changes
-  length. See §7 and §12 of the guidelines.
+  area. Every face also carries seconds, which means something on the panel changes every
+  second — §7 fears a pixel holding one value, so seconds are burn-in positive rather than a
+  cost. The two corner controls are the only static ink that never moves, which is why they
+  are drawn in the dimmest token there is. See §7 and §13.
 - **No network at all** is a supported state. Nothing is fetched after load.
 
 Known and accepted: the page reads the STB's system clock. If the STB boots with no
@@ -94,7 +107,9 @@ doorframe.noteError(new Error('x'))
 
 Test the layout at **960x540** (the real target, k=1.000), **1280x720** and **980x551**.
 The last is the no-viewport-meta failure case; it must survive, which proves the fit
-transform works rather than merely appearing to.
+transform works rather than merely appearing to. Test all three faces at each: they do not
+fail the same way. Rail is the widest (836px of rail against a 932px safe width) and Count
+is the one whose type must stay inside its panel.
 
 ## Tools
 
@@ -116,8 +131,8 @@ the head of the board row, the way a departure board names its station.
 public/index.html      the entire app. Inline CSS + JS, inlined font, one request
 public/_headers        Cache-Control: no-cache on index.html, so a deploy reaches the wall
 wrangler.jsonc         Cloudflare Pages, direct upload
-DESIGN-GUIDELINES.md   the authority. Hardware, type scale, colour, burn-in, §10 the visual
-                       direction, §11 what was measured on the real panel. Read §11 first
+DESIGN-GUIDELINES.md   the authority. Hardware, type scale, colour, burn-in, §11 what was
+                       measured on the real panel, §13 the three faces. Read §11 first
 ARCHITECTURE.md        why the code is shaped the way it is
 tools/                 contrast checker, dev server, deploy, font pipeline
 ```

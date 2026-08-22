@@ -7,3 +7,4 @@ node_modules/
 # The seeded design-canvas payload: ~2MB of editor code, regenerated from the
 # design/*.dc.html artboards. The artboards are the source; this is the build.
 design/doorframe-clock-faces.html
+design-colour/doorframe-colour.html

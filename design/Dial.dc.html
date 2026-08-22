@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+@font-face{font-family:"Archivo";font-weight:800;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2");}
+.wall{
+  --surface:#0D0B09; --surface-raised:#1A1714; --surface-sunken:#070605;
+  --tile-edge:#3A342C; --ink:#ECE7E0; --ink-dim:#ABA49B;
+  --accent:#FFB000; --line:#2C2823; --time:#FFB000;
+}
+.wall[data-theme="light"]{
+  --surface:#DCD8D0; --surface-raised:#CBC6BC; --surface-sunken:#CFC9BF;
+  --tile-edge:#ADA79C; --ink:#171512; --ink-dim:#332D26;
+  --accent:#3B1C00; --line:#B4AFA4; --time:#171512;
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+body{margin:0;background:#0D0B09;}
+a{color:#FFB000;} a:hover{color:#ECE7E0;}
+.wall{
+  position:relative; width:960px; height:540px; overflow:hidden;
+  background:var(--surface); color:var(--ink);
+  font-family:"Archivo",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.safe{position:relative; width:100%; height:100%; padding:8px 14px;}
+.row{
+  display:flex; align-items:baseline; font-size:44px; font-weight:600;
+  line-height:1.2; letter-spacing:0.34em; margin-right:-0.34em;
+  text-transform:uppercase; color:var(--ink-dim); white-space:nowrap;
+}
+/* The second hand sweeps in 60 discrete steps rather than gliding. Cheaper --
+   one composite a second instead of continuous animation on a box that
+   throttles freely -- and mechanical, which is the point of the object.
+   CSS-driven, so it costs no JS tick, exactly like the old separator. */
+@keyframes df-sweep{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+.sweep{ transform-origin:250px 250px; animation:df-sweep 60s steps(60) infinite; }
+
+.card{width:100%; height:100%; padding:2px 8px; display:flex; flex-direction:column; gap:12px;}
+.card .title{font-size:26px; font-weight:800; letter-spacing:0.22em; color:var(--accent);
+             text-transform:uppercase; margin-right:-0.22em;}
+.card .colhead{font-family:"Roboto Mono",Menlo,Consolas,monospace; font-size:13px;
+               font-weight:700; letter-spacing:0.14em; color:var(--ink-dim);
+               text-transform:uppercase; padding-bottom:8px;
+               border-bottom:2px solid var(--line); margin-bottom:10px;}
+.card .cols{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:34px;}
+.card .srow,.card .brow{display:flex; align-items:center; gap:10px; height:30px;
+  font-family:"Roboto Mono",Menlo,Consolas,monospace; font-size:13px; color:var(--ink);}
+.card .sname,.card .bname{width:118px; color:var(--ink-dim); font-size:12px; letter-spacing:0.04em;}
+.card .sv{width:52px;} .card .sf{font-size:11px; color:var(--accent);}
+.card .bar{flex:1; height:14px; background:var(--surface-raised); display:block;}
+.card .bar i{display:block; height:14px; background:var(--time);}
+.card .bv{width:52px; text-align:right;}
+.card .note{font-family:"Roboto Mono",Menlo,Consolas,monospace; font-size:13px;
+            line-height:1.55; color:var(--ink); border-top:2px solid var(--line);
+            padding-top:10px; margin-top:auto;}
+.card .note b{color:var(--accent);}
+
+  </style>
+</helmet>
+
+<div class="wall" data-theme="dark">
+  <div class="safe">
+    <div class="card">
+      <div class="title">DOORFRAME &middot; THE DIAL, IN NUMBERS</div>
+      <div class="cols">
+        <div>
+          <div class="colhead">STROKE &nbsp; PX &nbsp; MM &nbsp; AT 3.5M</div>
+          <div class="srow"><span class="sname">HOUR HAND</span><span class="sv">22PX</span><span class="sv">12.2MM</span><span class="sv">12.0&prime;</span><span class="sf">x11 FLOOR</span></div>
+          <div class="srow"><span class="sname">MINUTE HAND</span><span class="sv">14PX</span><span class="sv">7.7MM</span><span class="sv">7.6&prime;</span><span class="sf">x7 FLOOR</span></div>
+          <div class="srow"><span class="sname">SECOND HAND</span><span class="sv">6PX</span><span class="sv">3.3MM</span><span class="sv">3.3&prime;</span><span class="sf">x3 FLOOR</span></div>
+          <div class="srow"><span class="sname">HOUR BATON</span><span class="sv">12PX</span><span class="sv">6.6MM</span><span class="sv">6.5&prime;</span><span class="sf">x6 FLOOR</span></div>
+          <div class="srow"><span class="sname">RING</span><span class="sv">6PX</span><span class="sv">3.3MM</span><span class="sv">3.3&prime;</span><span class="sf">x3 FLOOR</span></div>
+          <div class="srow"><span class="sname">MINUTE TICK</span><span class="sv">4PX</span><span class="sv">2.2MM</span><span class="sv">2.2&prime;</span><span class="sf">x2 FLOOR</span></div>
+        </div>
+        <div>
+          <div class="colhead">STATIC INK &mdash; WHAT CAN BURN IN</div>
+          <div class="brow"><span class="bname">STATION</span><span class="bar"><i style="width:82.3%"></i></span><span class="bv">3.29%</span></div>
+          <div class="brow"><span class="bname">ROMAN</span><span class="bar"><i style="width:46.3%"></i></span><span class="bv">1.85%</span></div>
+          <div class="brow"><span class="bname">STATION NO RING</span><span class="bar"><i style="width:38.0%"></i></span><span class="bv">1.52%</span></div>
+          <div class="brow"><span class="bname">MARKS</span><span class="bar"><i style="width:25.0%"></i></span><span class="bv">1.00%</span></div>
+          <div class="brow"><span class="bname">SECTOR</span><span class="bar"><i style="width:17.2%"></i></span><span class="bv">0.69%</span></div>
+          <div class="brow"><span class="bname">QUARTERS</span><span class="bar"><i style="width:8.3%"></i></span><span class="bv">0.33%</span></div>
+        </div>
+      </div>
+      <div class="note">
+        <b>Hands are not static ink.</b> They sweep the dial, so only the markers,
+        ring and pivot count &mdash; and the 24-position drift cuts each mark's duty to
+        roughly 60%. For scale, the reverse-board direction was <b>31%</b>.<br>
+        <b>A 4px minute tick subtends 2.2&prime; at 3.5 m</b>, barely over the ~1&prime; acuity
+        limit that makes the panel's dead red column invisible. Ticks are texture at the
+        far end of the room, detail only at 1.5 m &mdash; never what you read the time from.<br>
+        <b>Every static mark is --ink-dim, never --ink.</b> &sect;7 forbids a
+        permanently-maximum-luminance element, and dial furniture never moves. At 7.97:1 it
+        still clears the 7:1 text floor with room over. The hands keep the amber because
+        hands sweep &mdash; they are not static ink.
+      </div>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Wall"},"$preview":{"width":960,"height":540}}'>
+class Component extends DCLogic {
+  renderVals() { return { theme: this.props.theme ?? 'dark' }; }
+}
+</script>
+</body>
+</html>
