@@ -6,11 +6,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# This login has access to two accounts (individual and the myHQ org), so the
-# choice must be explicit or wrangler refuses to guess. Individual account,
-# deliberately: this is a personal project, not company infrastructure.
-# Account IDs are not secrets -- they appear in dashboard URLs.
-export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-3fa77137d3bbbdfee4a782dd545eb739}"
+# Deliberately not pinned to an account id. If the logged-in user can reach more
+# than one account wrangler refuses to guess and prints the list -- set
+# CLOUDFLARE_ACCOUNT_ID for that run rather than hardcoding one here, which is
+# how this project previously ended up on the wrong account.
+if [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+  export CLOUDFLARE_ACCOUNT_ID
+fi
 
 if ! npx --yes wrangler@latest whoami >/dev/null 2>&1; then
   echo "Not authenticated with Cloudflare."
