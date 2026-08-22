@@ -76,9 +76,16 @@ Multi-day drift is therefore structurally impossible rather than merely unlikely
 timer the STB throttles or suspends self-corrects on the following tick, because the
 displayed value is a function of the clock and not of how many ticks have fired.
 
-`period` comes from the active view (60000 for the clock — the face is a word clock and has
-nothing below five minutes to show, and a minute period is 1440 renders a day instead of
-86400). Changing it to 1000 requires touching nothing else.
+`period` comes from the active view, and since §13 that is a real difference rather than a
+hook: **Arc and Rail run at 60000, Count runs at 1000.** Arc and Rail keep their seconds in
+CSS — a 60-step keyframe phased once at mount with a negative `animation-delay` — so they
+render 1440 times a day. Count spells the seconds out and renders 86400 times. That is the
+entire cost of digits, and the tick engine absorbs it by reading one number off the active
+view.
+
+A CSS animation that the STB suspends resumes wherever it was parked, so a view may expose
+`sync()`; the wake hooks call it before kicking the loop, which re-phases the arc and the
+rail against the clock.
 
 ## The circuit breaker
 
@@ -114,17 +121,25 @@ The same logic applies to geometry: the spacing numbers in the clock are derived
 font's `capHeight` / `asc` / `desc` metrics, not nudged until they looked right. Type at
 this scale carries tens of pixels of dead descender space below the last baseline, which no
 amount of eyeballing would have explained — it is why the optical centring is a computed
-compromise between a three-line phrase and a bare hour rather than a value that looked
-about right (§12).
+compromise rather than a value that looked about right. Count inherits the same discipline
+from the other direction: its hour is 92px because that is what fits inside the panel
+alongside the seconds, and type crossing off the panel onto the ground would be an
+unverified pair (§13).
 
 What this cannot settle is whether the result is *agreeable* at brightness 50 from four
 metres. That needs the wall, and `?dev=1` is how the wall reports back.
 
 ## Views, and the data layer that does not exist yet
 
-A registry (`registerView(name, {mount, unmount, render, period})`) and a single
-`activate(name)`. v1 registers only `clock`. It costs about fifteen lines and means later
-modes don't require restructuring.
+A registry (`registerView(name, {mount, unmount, render, period, sync, glance})`) and a
+single `activate(name)`. It registers three: `arc`, `rail` and `count` (§13). The registry
+predates them by a version — it was fifteen lines written for modes that did not exist yet,
+and adding three faces needed no restructuring, only three `registerView` calls and a
+control to cycle them.
+
+The face is resolved the way the theme is — URL, then storage, then default — and stamped on
+`<html>` **before first paint**, because Count's ground is not `--surface` and a late stamp
+would flash the wrong colour across the whole panel.
 
 When data-driven modes arrive, the pattern is fixed: **a scheduled job normalises everything
 into one combined JSON payload and the frontend polls that single URL.** The frontend never
@@ -162,7 +177,8 @@ means re-running `tools/build-font.sh` against the source TTF. See DESIGN-GUIDEL
 - **Night dimming.** The `html[data-dim="true"]` hook exists and is respected; nothing sets
   it. When it lands, note that a dim window ending at 08:00 overlaps a light theme starting
   at 07:00 — pick one handover time for both.
-- **A second view.** The registry takes one, and nothing needs one yet.
+- **Which face is the one.** Three ship, and the control cycles them. Living with all
+  three is the way to find out whether that is the answer or a deferral.
 
 ## Known limitation
 

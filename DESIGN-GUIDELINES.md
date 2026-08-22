@@ -685,9 +685,12 @@ for numbers and geometry; use your eyes for brightness.
 
 ---
 
-## 12. Visual direction — "Words" **[added]**
+## 12. Visual direction — "Words" **[SUPERSEDED by §13]**
 
-The shipped clock face, replacing §10's four digits. Same brief, same panel, same rules —
+The face that shipped between §10 and §13. It is no longer on the wall, and this section is
+kept because the reasoning still holds and the glyph constraint below is still binding.
+
+The clock face of its day, replacing §10's four digits. Same brief, same panel, same rules —
 a different answer to what a threshold object should say.
 
 ### The idea
@@ -765,3 +768,102 @@ and the arc-minute method all still hold. Only the numbers keyed to the old face
 §11's "type scale is correct" table reads `clock 101mm / 100′`, which was the 267px digits.
 The current face reads **hour 64mm / 63′** and **lead 36mm / 36′** at 3.5 m, both far above
 the 20′ target, and `?dev=1` reports them directly.
+
+
+---
+
+## 13. Three faces **[added]**
+
+The word clock (§12) is gone. The page now ships three faces and a control that cycles them.
+The reason is not indecision: a threshold object is looked at several thousand times a week,
+and which of these is right is a question the wall answers over months, not one a review
+answers in an afternoon.
+
+| | | seconds | render period |
+|---|---|---|---|
+| **Arc** | dial, twelve batons, no ring | rim arc filling over the minute | 60 s |
+| **Rail** | reverse board, digits knocked out of amber | sixty-cell rail under the flaps | 60 s |
+| **Count** | Kinetic — colour blocks, type set into a panel | digits | **1 s** |
+
+### Seconds are the whole reason all three exist
+
+None of the three carries the word phrase, because a word clock that shows seconds is not a
+word clock. Once seconds are on the table, the face has to be precise, and precision is what
+these three do.
+
+**How a face carries its seconds decides what it costs at runtime**, and that is a bigger
+consequence than the look:
+
+- **Arc and Rail keep their seconds in CSS** — a 60-step keyframe phased once at mount with a
+  negative `animation-delay`. One composite a second, no JS tick, and a render period of
+  60000 ms: exactly what the word clock ran at.
+- **Count spells the seconds out**, so it renders sixty times a minute. 86400 renders a day
+  against 1440. Nothing else in the engine changes — the period is a property of the view —
+  but it is the one face that costs a tick.
+
+A CSS animation the STB suspends resumes wherever it was parked, so both CSS faces re-phase
+against the clock on every wake hook. Seconds are also **burn-in positive**: §7 fears a pixel
+holding one value, and on all three faces something changes every second.
+
+### Measured: what the board's seconds cost in brightness
+
+Rail is the brightest face on the panel and always was — the amber blocks alone are 31.1% of
+it at maximum luminance. That is a night-glare cost, not a burn-in one, since the digits
+change. Three ways of adding seconds were drawn and measured:
+
+| | bright field | |
+|---|---|---|
+| no seconds | 31.1% | the face as reviewed |
+| seconds as their own flaps | 36.2% | +5.1 points, on the face whose brightness was already the objection |
+| seconds as amber type on the ground | 32.6% | +1.5 |
+| **the rail** | **31.7%** | **+0.6, and the lit run sweeps the full width every minute** |
+
+The rail ships. `design-seconds/` holds all nine artboards and the generator that measures
+them.
+
+### Count does not share a palette between themes, and cannot
+
+Kinetic had no light theme. It cannot be an inversion of the dark one, because §4's dead zone
+means a legal light ground has to be pale rather than mid — there is no darkening of violet
+that both stays violet and clears the floor.
+
+So the two themes are different palettes on purpose, which is also the cheapest way to find
+out which colours survive the wall:
+
+| | ground | panel | blocks |
+|---|---|---|---|
+| dark | `#120B2A` violet | `#B8E020` lime, ink at 12.28:1 | rose / sky / amber |
+| light | `#EDE6D8` chalk | `#6FD6FF` sky, ink at 11.40:1 | oxblood / violet / deep rose |
+
+Type gets the 10:1 glance floor. A hand or a block is a shape and not type, so it gets 3:1 —
+and `tools/contrast.py` now checks every one of those pairs in both palettes, plus that no
+two hands are the same colour, since hands distinguished by width alone are not
+distinguished at 3.5 m.
+
+Count's hour is **92px, not 112px**. That is what the seconds cost: the type must stay inside
+the panel, and a glyph crossing onto the ground would be exactly the unverified pair this
+face's rule exists to forbid.
+
+### The two controls
+
+There is no input device at the display, so the URL is still the remote (`?face=`, `?theme=`).
+The controls are for when you are standing in front of it.
+
+- **Bottom-right on every face**, 14px in from the safe edge. Arc and Rail had that corner
+  free; Count's sky block did not, so it moved up 66px. A control that wanders is a control
+  you have to hunt for, and these are 20px tall on a wall you stand 3.5 m from.
+- **Theme is a half-filled disc, face is three cells with the current one filled.** Both are
+  shapes rather than glyphs, because the inlined subset is 39 glyphs and none of them is an
+  icon. Three cells rather than a cycle button: a cycle button hides which face is next.
+- They are drawn in `--line`, the dimmest token there is, and lift on hover and on keyboard
+  focus. Count carries its own pair, because `--line` is a wall token and disappears on
+  violet.
+
+They are also **the only static ink on the page that never moves**, which is why they are the
+dimmest thing on it. They ride the drift with everything else.
+
+### The face is stamped before first paint
+
+Like the theme, and for a sharper reason: Count's ground is not `--surface`. A face resolved
+after first paint would flash the wrong colour across the entire panel, so the head script
+resolves `?face=` → stored → `arc` and stamps `data-face` alongside `data-theme`.

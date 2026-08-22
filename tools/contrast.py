@@ -136,11 +136,82 @@ def check_theme(name, tokens):
     return failures
 
 
+# ---------------------------------------------------------------------------
+# Count's palette (§13). It does not use the wall tokens at all -- Kinetic has
+# its own ground, and the two themes do not share one, because the dead zone
+# (§4) means a legal light ground has to be pale rather than mid. So light is
+# not an inversion of dark: dark is bright shapes on near-black, light is dark
+# shapes on chalk with a sky panel.
+#
+# Type gets the 10:1 glance floor. A hand or a block is a shape, not type, so it
+# gets 3:1 -- the same distinction the palette card draws.
+KIN_DARK = {
+    "k-ground": "#120B2A",
+    "k-panel":  "#B8E020",
+    "k-type":   "#141018",
+    "k-marks":  "#F6EEDD",
+    "k-hour":   "#FFB000",
+    "k-min":    "#F6EEDD",
+    "k-sec":    "#FF5C93",
+    "k-b1":     "#FF5C93",
+    "k-b2":     "#6FD6FF",
+    "k-b3":     "#FFB000",
+}
+
+KIN_LIGHT = {
+    "k-ground": "#EDE6D8",
+    "k-panel":  "#6FD6FF",
+    "k-type":   "#141018",
+    "k-marks":  "#141018",
+    "k-hour":   "#120B2A",
+    "k-min":    "#141018",
+    "k-sec":    "#8C1D45",
+    "k-b1":     "#1E0710",
+    "k-b2":     "#120B2A",
+    "k-b3":     "#8C1D45",
+}
+
+# (foreground, background, floor, label)
+KIN_PAIRS = [
+    ("k-type",  "k-panel",  10.0, "the hour, set INTO the panel - THE hero"),
+    ("k-marks", "k-ground", 10.0, "dial marks"),
+    ("k-hour",  "k-ground",  3.0, "hour hand - a shape, not type"),
+    ("k-min",   "k-ground",  3.0, "minute hand"),
+    ("k-sec",   "k-ground",  3.0, "second hand"),
+    ("k-b1",    "k-ground",  3.0, "block 1"),
+    ("k-b2",    "k-ground",  3.0, "block 2"),
+    ("k-b3",    "k-ground",  3.0, "block 3"),
+]
+
+
+def check_kinetic(name, tokens):
+    print("\n" + name.upper())
+    print("-" * 68)
+    failures = []
+    for fg, bg, floor, note in KIN_PAIRS:
+        r = ratio(tokens[fg], tokens[bg])
+        ok = r >= floor
+        print("  %-26s %6.2f:1  need %4.1f  %s   %s"
+              % (fg + " on " + bg, r, floor, "PASS" if ok else "FAIL", note))
+        if not ok:
+            failures.append("%s: %s on %s is %.2f:1, needs %.1f:1"
+                            % (name, fg, bg, r, floor))
+
+    # The hands have to be told apart from each other, not just from the ground.
+    for a, b in (("k-hour", "k-min"), ("k-min", "k-sec"), ("k-hour", "k-sec")):
+        if tokens[a] == tokens[b]:
+            failures.append("%s: %s and %s are the same colour - the hands would "
+                            "be distinguishable by width alone" % (name, a, b))
+    return failures
+
+
 def main():
     print("doorframe colour tokens - contrast verification")
     print("floors: 7:1 text, 10:1 glance-critical (DESIGN-GUIDELINES.md §4)")
     failures = check_theme("dark theme (default)", DARK)
     failures += check_theme("light theme", LIGHT)
+    failures += check_kinetic("count face - dark", KIN_DARK)
+    failures += check_kinetic("count face - light", KIN_LIGHT)
 
     print("\n" + "=" * 68)
     if failures:

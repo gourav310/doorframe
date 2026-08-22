@@ -15,10 +15,24 @@
 (function () {
   var d = document.documentElement;
   var q = String(window.location.search || '');
-  var out = { theme: null, source: 'default', dev: /[?&]dev=1/.test(q) };
+  var out = { theme: null, source: 'default', face: null, faceSource: 'default',
+              dev: /[?&]dev=1/.test(q) };
 
   var m = /[?&]theme=(light|dark|auto)/.exec(q);
   if (m) { out.theme = m[1]; out.source = 'url'; }
+
+  // The face is stamped pre-paint for the same reason the theme is: Count's
+  // ground is not --surface, so a late stamp would flash the wrong colour
+  // across the whole panel.
+  var f = /[?&]face=(arc|rail|count)/.exec(q);
+  if (f) { out.face = f[1]; out.faceSource = 'url'; }
+  if (!out.face) {
+    try {
+      var v = window.localStorage.getItem('doorframe.face');
+      if (v === 'arc' || v === 'rail' || v === 'count') { out.face = v; out.faceSource = 'stored'; }
+    } catch (e) {}
+  }
+  if (!out.face) { out.face = 'arc'; out.faceSource = 'default'; }
 
   if (!out.theme) {
     try {
@@ -37,6 +51,7 @@
   }
 
   d.setAttribute('data-theme', out.effective);
+  d.setAttribute('data-face', out.face);
   if (out.dev) { d.setAttribute('data-dev', '1'); }
 
   // Fit transform, pre-paint. The main script updates the same three custom
@@ -99,13 +114,11 @@
   --safe-x: 14px;
   --safe-y: 8px;
 
-  /* The word clock. Both sizes are far above the 20' floor §3 sets, and the
-     hour is deliberately the only thing on the page at glance scale. The
-     longest phrase -- TWENTY FIVE / PAST / ELEVEN -- is what fixes them: it
-     has to sit inside the 932px safe width at these sizes, and does, reaching
-     874px against the 946px safe edge with the drift still clear. */
-  --fs-word-lead: 96px;  /* cap 36mm - 36' at 3.5m */
-  --fs-word-hour: 168px; /* cap 64mm - 63' at 3.5m */
+  /* The date row, shared by all three faces. The faces themselves size their
+     own type in place (§13): a dial has no type at glance scale at all, the
+     board's digits are fixed to its flap geometry, and Count's hour is fixed by
+     the width of the panel it must stay inside. One token cannot describe all
+     three, so none tries to. */
   --fs-boardrow: 44px; /* the date. cap 17mm, 16' at 3.5m -- readable from ~2.9m,
                           which is right for something not glance-critical. */
 
@@ -206,108 +219,332 @@ body {
 .view.is-active { display: block; }
 
 /* ============================================================================
-   CLOCK -- "Words"
+   THREE FACES (§13)
 
-   The subject is a threshold object, not a dashboard: read mid-stride, arriving
-   or leaving. A word clock is exactly the case for that -- you are told the
-   time the way a person standing there would tell you it, and at this scale the
-   phrase is legible before you have decided to read it.
+   The word clock is gone. In its place are three faces that share this page and
+   swap with the control in the corner:
 
-   Superseded the four-digit "Platform" face (DESIGN-GUIDELINES.md §10), whose
-   rules still govern everything here.
+     ARC    the dial. Twelve batons, seconds as a rim arc filling over the minute
+     RAIL   the reverse board. Seconds as a sixty-cell rail under the flaps
+     COUNT  the Kinetic panel. Seconds as digits, set into a verified flat colour
 
-   WHY THERE ARE NO TILES, AND NO HAIRLINES, which is the rule §10 bought and
-   this face inherits: an earlier pass drew each digit in an outlined, recessed
-   tile. It looked right on a laptop and would have been invisible on the wall --
-   the tile edge sat at 1.60:1, and §11 later measured the real resolution floor
-   at 2 CSS px, so the 1px fold highlight could never have rendered either. Every
-   mark on this page is therefore carried by shape, scale, or the amber itself,
-   which is an 11:1 edge and the only one guaranteed to survive the panel.
+   Seconds are the reason all three exist, and how each one carries them decides
+   its render period: ARC and RAIL keep theirs in CSS -- a 60-step keyframe with
+   one negative animation-delay set at mount -- so they render once a minute, the
+   period the word clock ran at. COUNT spells the seconds out, so it renders
+   sixty times a minute. That is the entire cost of digits, and it is the only
+   thing here that touches the tick engine.
 
-   TWO COSTS, BOTH DELIBERATE. It rounds to five minutes, so it cannot answer
-   "am I late". It is 12-hour, so it carries no AM/PM -- ambiguous in principle,
-   not in a hallway with daylight in it.
-
-   Nothing here relies on a subtle value difference. Nothing here was judged by
-   eye on a Retina display.
+   Nothing below is a hairline: every stroke is at or above the measured 2 CSS px
+   floor (§11).
    ========================================================================= */
-#view-clock {
+
+/* ---------------------------------------------------------------- 1. ARC
+   1.0% static ink -- twelve batons, no ring and no minute ticks, because every
+   mark left is one that resolves at 3.5 m and the ring was not. The arc is
+   transient: it sweeps the full rim every minute, so it costs nothing in §7. */
+.arc {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  /* Left-aligned, not centred. The phrase changes length every five minutes;
-     centring would swing the whole block sideways each time, and a flush left
-     edge is the only thing that holds still. */
-  align-items: flex-start;
-  gap: 0;
-  padding-left: 6px;
-  /* Optical centring, and a compromise rather than a correction. A three-line
-     phrase and a bare hour pull opposite ways -- computed from the metrics, the
-     three-line case sits ~11px high and the one-line case ~10px low, because
-     the lead line's dead ascender space above does not balance the row's dead
-     descender space below at both lengths. 10px splits it, leaving each about
-     5px out: 2.8mm on the panel, well under an arc-minute at any real distance.
-     A single value cannot do better; per-length correction is not worth it. */
+  width: 100%;
+  height: 100%;
+  gap: 14px;
+}
+
+@keyframes df-arc {
+  from { stroke-dashoffset: var(--c); }
+  to   { stroke-dashoffset: 0; }
+}
+
+#arc-sec { animation: df-arc 60s steps(60) infinite; }
+
+/* ---------------------------------------------------------------- 2. RAIL
+   Digits knocked out of amber. This is the brightest face on the page -- 31.1%
+   of the panel at maximum luminance in the dark theme -- and that is a night
+   glare cost, not a burn-in one, since the digits change. The rail adds 0.6
+   points and none of it is static: the lit run sweeps the full width each
+   minute. */
+.rail-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
   padding-bottom: 10px;
 }
 
-/* The two lead lines -- TWENTY, TO. Dimmer and smaller than the hour on
-   purpose: they qualify it, they are not the thing being read. */
-.lead {
-  font-family: "Archivo", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: var(--fs-word-lead);
-  font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-  white-space: nowrap;
-}
-
-/* Empty on the exact hour, when the wall simply says SEVEN. Collapsed rather
-   than hidden so the group re-centres instead of leaving a hole. */
-.lead:empty { display: none; }
-
-/* The hour. The only thing on the page at glance scale, and the only amber. */
-.hour {
+.board {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 22px;
-  font-family: "Archivo", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: var(--fs-word-hour);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--time);
-  margin-top: 6px;
-  white-space: nowrap;
+  justify-content: center;
+  gap: 8px;
 }
 
-/* Liveness. Platform carried this on its separator squares; with the digits
-   gone something still has to move, because a stopped clock in a hallway is
-   worse than no clock and a one-minute render period is only defensible if the
-   page visibly ticks. CSS-driven, so it costs no JS tick.
+.block {
+  position: relative;
+  width: 160px;
+  height: 250px;
+  background: var(--time);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-   It sits after the hour word rather than in a fixed spot, so it travels with
-   the phrase length -- better for burn-in than a separator that never moved. */
-.pulse {
+.block b {
   display: block;
-  width: 20px;
-  height: 20px;
-  flex: none;
+  font-weight: 800;
+  font-size: 210px;
+  line-height: 0.72;
+  margin-top: -4px;
+  color: var(--surface);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* The fold runs the full board in the ground colour. On amber blocks it is the
+   loudest mark on the page -- which is what a real flap board looks like, and it
+   breaks the bright field into two. */
+.fold {
+  position: absolute;
+  left: -13px;
+  right: -13px;
+  top: calc(50% - 4px);
+  height: 8px;
+  z-index: 2;
+  background: var(--surface);
+}
+
+.sepwrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 44px;
+  padding: 0 14px;
+}
+
+.sepwrap i {
+  display: block;
+  width: 22px;
+  height: 22px;
   background: var(--time);
   animation: df-sep 2s infinite;
 }
+
+.rail {
+  position: relative;
+  width: 836px;
+  height: 14px;
+  margin-top: 26px;
+  background: repeating-linear-gradient(to right,
+              var(--line) 0 10px, transparent 10px 14px);
+}
+
+.rail i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  background: repeating-linear-gradient(to right,
+              var(--time) 0 10px, transparent 10px 14px);
+  animation: df-rail 60s steps(60) infinite;
+}
+
+@keyframes df-rail {
+  from { width: 0; }
+  to   { width: 840px; }
+}
+
+/* ---------------------------------------------------------------- 3. COUNT
+   Kinetic. Type is SET INTO a flat panel whose pair has been computed, never
+   laid over colour -- a headline over an animating field silently drops below
+   the floor for part of its cycle, which is the bug this rule exists to stop.
+
+   The two themes do not share a palette, and that is deliberate: the dead zone
+   (§4) means a legal light ground has to be pale rather than mid, so light
+   cannot be an inversion of dark. Dark is bright shapes on near-black; light is
+   dark shapes on chalk with a sky panel. Every pair below is checked by
+   tools/contrast.py.
+
+     dark    ground #120B2A   panel #B8E020 + ink 12.28:1   blocks rose/sky/amber
+     light   ground #EDE6D8   panel #6FD6FF + ink 11.40:1   blocks oxblood/violet/deep rose
+*/
+:root[data-theme="dark"] {
+  --k-ground: #120B2A;
+  --k-panel:  #B8E020;
+  --k-type:   #141018;
+  --k-marks:  #F6EEDD;
+  --k-hour:   #FFB000;
+  --k-min:    #F6EEDD;
+  --k-sec:    #FF5C93;
+  --k-b1:     #FF5C93;
+  --k-b2:     #6FD6FF;
+  --k-b3:     #FFB000;
+}
+
+:root[data-theme="light"] {
+  --k-ground: #EDE6D8;
+  --k-panel:  #6FD6FF;
+  --k-type:   #141018;
+  --k-marks:  #141018;
+  --k-hour:   #120B2A;
+  --k-min:    #141018;
+  --k-sec:    #8C1D45;
+  --k-b1:     #1E0710;
+  --k-b2:     #120B2A;
+  --k-b3:     #8C1D45;
+}
+
+/* Count's ground is not --surface, so the page behind it has to agree or the
+   drift exposes a seam at the edges once a minute. */
+:root[data-face="count"], :root[data-face="count"] body { background: var(--k-ground); }
+
+/* Bleeds past the safe inset AND past the ±10px drift, for the same reason. */
+.kin {
+  position: absolute;
+  top: calc(-1 * var(--safe-y) - 24px);
+  right: calc(-1 * var(--safe-x) - 24px);
+  bottom: calc(-1 * var(--safe-y) - 24px);
+  left: calc(-1 * var(--safe-x) - 24px);
+  background: var(--k-ground);
+  overflow: hidden;
+}
+
+/* The blocks step once a minute, on the same schedule as the drift. Nothing
+   here sits still long enough to matter to §7. */
+.blk { position: absolute; animation: df-kin 60s steps(1) infinite; }
+.blk.b1 { width: 216px; height: 216px; left: 746px; top: -46px; border-radius: 50%; background: var(--k-b1); }
+.blk.b2 { width: 150px; height: 150px; left: 830px; top: 354px; background: var(--k-b2); }
+.blk.b3 { width: 74px;  height: 250px; left: 412px; top: 80px;  background: var(--k-b3); }
+
+@keyframes df-kin {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-30px, 14px); }
+  50%  { transform: translate(10px, -20px); }
+  75%  { transform: translate(20px, 8px); }
+}
+
+.panel {
+  position: absolute;
+  left: 460px;
+  top: 118px;
+  width: 400px;
+  height: 304px;
+  background: var(--k-panel);
+}
+
+.kin-dial { position: absolute; left: 0; top: 76px; }
+
+/* The hour sits at 92px rather than the 112px it had without seconds. That is
+   what the seconds cost: a glyph crossing off the panel and onto the ground
+   would be exactly the unverified pair the rule above forbids. */
+.pt {
+  position: absolute;
+  left: 460px;
+  top: 118px;
+  width: 400px;
+  height: 304px;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--k-type);
+}
+
+.pt .big {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 92px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.pt .sec { font-size: 44px; opacity: 0.78; }
+.pt .row { margin-top: 26px; font-size: 22px; color: var(--k-type); opacity: 0.72; }
+
+/* ---------------------------------------------------------------- controls
+   Two of them, and they are the only static ink on this page that never moves
+   and never carries information at a glance -- so they are the dimmest thing on
+   it, and they ride the drift with everything else.
+
+   Bottom-right on EVERY face, 14px in. Arc and Rail had that corner free; Count
+   did not, so its sky block moved up 66px. A control that wanders is a control
+   you have to hunt for, and this one is 20px tall on a wall you stand 3.5 m
+   from. There is no input device at the display -- the URL is still the real
+   remote (?face=, ?theme=) and these are for when you are standing there.
+   ========================================================================= */
+#ctl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  --ctl: var(--line);
+  --ctl-lift: var(--ink-dim);
+}
+
+:root[data-face="count"] #ctl { --ctl: #4A4062; --ctl-lift: #F6EEDD; }
+:root[data-face="count"][data-theme="light"] #ctl { --ctl: #B3AB9C; --ctl-lift: #141018; }
+
+#ctl button {
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ctl);
+  transition: color 120ms linear;
+}
+
+#ctl button:hover, #ctl button:focus-visible { color: var(--ctl-lift); }
+#ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A disc, half filled. The shape says "two states" without a glyph -- which it
+   has to, because the inlined subset is 39 glyphs and none of them is an icon. */
+#ctl .tmark {
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  position: relative;
+  overflow: hidden;
+}
+
+#ctl .tmark::after {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: currentColor;
+}
+
+/* One cell per face, the current one filled. Three marks rather than a cycle
+   button, because a cycle button hides which face is next. */
+#ctl .fmark { display: block; width: 10px; height: 10px; border: 2px solid currentColor; }
+#ctl .fmark.is-on { background: currentColor; }
 
 @keyframes df-sep {
   0%,   49.9% { opacity: 1; }
   50%, 100%   { opacity: 0.32; }
 }
 
-/* A leaf dropping, inherited from the flap board. Only a line whose text
-   actually changed animates, so most five-minute turns move one line and the
-   top of the hour moves all three. */
+/* A leaf dropping, inherited from the flap board. Only a cell whose text
+   actually changed animates, so a normal minute flaps one or two digits and the
+   top of the hour flaps more. */
 .is-flap { animation: df-flap 380ms ease-out; transform-origin: 50% 0; }
 
 @keyframes df-flap {
@@ -349,9 +586,11 @@ body {
 @media (prefers-reduced-motion: reduce) {
   #drift { transition: none; }
   .is-flap { animation: none; }
-  /* No motion, but never parked at maximum luminance either -- burn-in
-     mitigation is not a motion preference. */
-  .pulse { animation: none; opacity: 0.62; }
+  /* The seconds keep moving. They are not decoration -- they are the liveness
+     signal AND the burn-in mitigation, and neither is a motion preference. The
+     separator stops at 0.62 rather than at maximum luminance. */
+  .sepwrap i { animation: none; opacity: 0.62; }
+  .blk { animation: none; }
 }
 
 /* ============================================================================
@@ -382,11 +621,7 @@ html[data-dev="1"] #dev { display: block; }
 
 /* Diagnostics need room, so dev mode shrinks the clock rather than letting the
    strip cover it. Judge the real composition on the plain URL. */
-html[data-dev="1"] {
-  --fs-word-lead: 30px;
-  --fs-word-hour: 52px;
-  --fs-boardrow: 16px;
-}
+html[data-dev="1"] { --fs-boardrow: 16px; }
 
 /* Resolution probe. 1280 output pixels reach the panel across a 960px viewport,
    so one CSS pixel is 1.33 real ones. If the 1px block reads as flat grey while
@@ -411,15 +646,19 @@ html[data-dev="1"] {
 #dev-readout div.wide { grid-column: 1 / -1; white-space: normal; word-break: break-all; }
 #dev-readout b { color: var(--accent); font-weight: 700; }
 
-/* Park the phrase in the band between the stripe blocks and the readout strip.
-   Three lines plus the date need ~154px there, which is what the shrunk sizes
-   above are for. The composition in dev mode is therefore not the composition
-   -- that is the point of the strip, and why it says to judge on the plain URL. */
-html[data-dev="1"] #view-clock {
-  justify-content: flex-start;
-  padding-bottom: 0;
-  padding-top: 92px;   /* clears the stripe blocks, which sit at the top */
+/* Park the face in the band between the stripe blocks and the readout strip.
+   Each face is a different shape, so dev mode scales whatever is active rather
+   than retuning three sets of sizes -- the composition in dev mode is therefore
+   NOT the composition, which is the point of the strip and why §11 says to judge
+   on the plain URL. */
+html[data-dev="1"] .view.is-active {
+  transform: translateY(88px) scale(0.5);
+  transform-origin: 50% 0;
 }
+
+/* Count's ground shrinks with it, which would leave a seam of --surface that
+   exists nowhere in the real face -- except the page behind it is already
+   painted --k-ground by the [data-face] rule above, so there is nothing to see. */
 
 /* True viewport edge, unscaled. If any side is clipped or missing on the wall,
    overscan is real and --safe-x / --safe-y get retuned to the observed loss. */
@@ -459,17 +698,68 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
   <div id="drift">
     <div id="safe">
 
-      <div class="view" id="view-clock">
-
-        <div class="lead" id="w0"></div>
-        <div class="lead" id="w1"></div>
-        <div class="hour"><span id="w2">&mdash;</span><span class="pulse"></span></div>
-
-        <div class="row">
-          <span class="row__place" id="place"></span><span class="row__sep" id="placesep">&middot;</span><span class="row__date" id="date">&mdash;</span>
+      <div class="view" id="view-arc">
+        <div class="arc">
+          <svg width="430" height="430" viewBox="0 0 500 500" aria-hidden="true">
+            <circle id="arc-sec" cx="250" cy="250" r="238" fill="none"
+                    stroke="var(--ink-dim)" stroke-width="8"
+                    transform="rotate(-90 250 250)"></circle>
+            <g id="arc-marks"></g>
+            <rect id="arc-hour" x="238" y="122" width="24" height="128" fill="var(--time)"></rect>
+            <rect id="arc-min" x="242" y="70" width="16" height="180" fill="var(--time)"></rect>
+            <circle cx="250" cy="250" r="12" fill="var(--surface)"></circle>
+          </svg>
+          <div class="row"><span class="row__date" id="date-arc">&mdash;</span></div>
         </div>
-
       </div>
+
+      <div class="view" id="view-rail">
+        <div class="rail-face">
+          <div class="board">
+            <span class="block"><b id="d0">&mdash;</b></span>
+            <span class="block"><b id="d1">&mdash;</b></span>
+            <span class="sepwrap"><i></i><i></i></span>
+            <span class="block"><b id="d2">&mdash;</b></span>
+            <span class="block"><b id="d3">&mdash;</b></span>
+            <span class="fold"></span>
+          </div>
+          <div class="rail"><i id="rail-lit"></i></div>
+          <div class="row">
+            <span class="row__place" id="place"></span><span class="row__sep" id="placesep">&middot;</span><span class="row__date" id="date-rail">&mdash;</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="view-count">
+        <div class="kin">
+          <div class="blk b1"></div>
+          <div class="blk b2"></div>
+          <div class="blk b3"></div>
+        </div>
+        <div class="panel"></div>
+        <svg class="kin-dial" width="360" height="360" viewBox="0 0 500 500" aria-hidden="true">
+          <g id="kin-marks"></g>
+          <rect id="kin-hour" x="237" y="112" width="26" height="138" fill="var(--k-hour)"></rect>
+          <rect id="kin-min" x="242" y="54" width="16" height="196" fill="var(--k-min)"></rect>
+          <rect id="kin-sec" x="247" y="40" width="6" height="210" fill="var(--k-sec)" opacity="0.9"></rect>
+          <circle cx="250" cy="250" r="12" fill="var(--k-ground)"></circle>
+        </svg>
+        <div class="pt">
+          <div class="big"><span id="kin-time">&mdash;</span><span class="sec" id="kin-sec-t">&mdash;</span></div>
+          <div class="row" id="date-count">&mdash;</div>
+        </div>
+      </div>
+
+      <nav id="ctl" aria-label="Display">
+        <button id="ctl-theme" type="button" aria-label="Switch theme">
+          <span class="tmark" aria-hidden="true"></span>
+        </button>
+        <button id="ctl-face" type="button" aria-label="Switch face">
+          <span class="fmark" data-i="0" aria-hidden="true"></span>
+          <span class="fmark" data-i="1" aria-hidden="true"></span>
+          <span class="fmark" data-i="2" aria-hidden="true"></span>
+        </button>
+      </nav>
 
     </div>
   </div>
@@ -744,53 +1034,8 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
   // Set it to a place and it appears in amber at the head of the board row.
   var PLACE = '';
 
-  /* --------------------------------------------------------------------------
-     The phrase.
-
-     Rounded to the nearest five minutes, which is what a word clock is: it
-     tells you the time the way a person would, and a person does not say
-     "eighteen minutes to seven".
-
-     EVERY STRING HERE IS UPPERCASE A-Z AND NOTHING ELSE, and that is a hard
-     constraint rather than a style choice. The inlined Archivo subset carries
-     exactly `space 0-9 : A-Z ·` -- 39 glyphs. Any other character silently
-     falls back to Roboto mid-word, which on the wall reads as a broken font.
-     No apostrophe exists, which is why the exact hour is bare -- at seven the
-     wall simply says SEVEN, rather than a mis-set SEVEN OCLOCK.
-     ----------------------------------------------------------------------- */
-  var HOURS = ['TWELVE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE',
-               'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN', 'ELEVEN'];
-
-  // Indexed by the rounded five-minute bucket. 0 is absent on purpose: the
-  // exact hour has no qualifier and both lead lines go empty.
-  var QUALIFY = {
-     5: ['FIVE',        'PAST'],
-    10: ['TEN',         'PAST'],
-    15: ['QUARTER',     'PAST'],
-    20: ['TWENTY',      'PAST'],
-    25: ['TWENTY FIVE', 'PAST'],
-    30: ['HALF',        'PAST'],
-    35: ['TWENTY FIVE', 'TO'],
-    40: ['TWENTY',      'TO'],
-    45: ['QUARTER',     'TO'],
-    50: ['TEN',         'TO'],
-    55: ['FIVE',        'TO']
-  };
-
-  // Returns [lead1, lead2, hourWord]. Past the half hour the phrase counts down
-  // to the NEXT hour, and a 23:58 that rounds up to 60 has to carry into it --
-  // hence the increment before the modulo, never after.
-  function phrase(d) {
-    var m = Math.round(d.getMinutes() / 5) * 5;
-    var h = d.getHours();
-    if (m > 30) { h += 1; }
-    if (m === 60) { m = 0; }
-    var q = QUALIFY[m] || ['', ''];
-    return [q[0], q[1], HOURS[((h % 12) + 12) % 12]];
-  }
-
-  // Only a line whose text actually changed animates, so most five-minute turns
-  // flap one line and the top of the hour flaps all three.
+  // Only a cell whose text actually changed animates, so a normal minute flaps
+  // one or two digits rather than the whole board.
   function setLine(el, s) {
     if (!el || el.textContent === s) { return; }
     el.textContent = s;
@@ -799,22 +1044,86 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
     el.classList.add('is-flap');
   }
 
-  registerView('clock', {
-    // No seconds, and nothing below five minutes to show either. The pulse
-    // carries liveness, and a minute period is 1440 renders a day instead of
-    // 86400. The tick engine reads this value -- changing it needs nothing else.
+  /* --------------------------------------------------------------------------
+     Dial furniture, drawn once at mount rather than authored into the markup --
+     twelve identical rects are a loop, not twelve lines of HTML.
+     ----------------------------------------------------------------------- */
+  function batons(target, w, ln, inset, fill, opacity) {
+    var el = document.getElementById(target);
+    if (!el || el.firstChild) { return; }
+    var out = '';
+    for (var i = 0; i < 12; i++) {
+      out += '<rect x="' + (250 - w / 2) + '" y="' + inset + '" width="' + w +
+             '" height="' + ln + '" fill="' + fill + '"' +
+             (opacity ? ' opacity="' + opacity + '"' : '') +
+             ' transform="rotate(' + (i * 30) + ' 250 250)"></rect>';
+    }
+    el.innerHTML = out;
+  }
+
+  function rot(el, deg) {
+    if (el) { el.setAttribute('transform', 'rotate(' + deg + ' 250 250)'); }
+  }
+
+  function dateString(d) {
+    // Day-first, the order actually used here and the order a board prints.
+    return DAYS[d.getDay()] + '  ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+  }
+
+  /* Seconds that move rather than count are CSS: a 60-step keyframe phased ONCE,
+     here, with a negative delay. After this line nothing runs per second for the
+     rest of the day -- which is the whole reason Arc and Rail keep a one-minute
+     render period. Re-phased on wake, because a suspended animation resumes
+     wherever it was parked. */
+  function phase(el) {
+    if (!el) { return; }
+    var s = new Date().getSeconds();
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    el.style.animationDelay = '-' + s + 's';
+  }
+
+  registerView('arc', {
     period: 60000,
-    lines: null,
-    dateEl: null,
-    lastDate: '',
+    glance: [['dial', 0]],
 
     mount: function () {
-      this.lines = [
-        document.getElementById('w0'),
-        document.getElementById('w1'),
-        document.getElementById('w2')
-      ];
-      this.dateEl = document.getElementById('date');
+      batons('arc-marks', 14, 42, 16, 'var(--ink-dim)');
+      var sec = document.getElementById('arc-sec');
+      if (sec) {
+        var c = 2 * Math.PI * 238;
+        sec.style.setProperty('--c', c);
+        sec.style.strokeDasharray = c;
+        sec.style.strokeDashoffset = c;
+      }
+      this.hour = document.getElementById('arc-hour');
+      this.min = document.getElementById('arc-min');
+      this.date = document.getElementById('date-arc');
+      this.sec = sec;
+      this.sync();
+    },
+
+    sync: function () { phase(this.sec); },
+
+    render: function (d) {
+      var m = d.getMinutes();
+      rot(this.hour, ((d.getHours() % 12) + m / 60) / 12 * 360);
+      rot(this.min, m / 60 * 360);
+      var ds = dateString(d);
+      if (this.date && this.date.textContent !== ds) { this.date.textContent = ds; }
+    }
+  });
+
+  registerView('rail', {
+    period: 60000,
+    glance: [['digit', 210]],
+
+    mount: function () {
+      this.cells = [document.getElementById('d0'), document.getElementById('d1'),
+                    document.getElementById('d2'), document.getElementById('d3')];
+      this.date = document.getElementById('date-rail');
+      this.lit = document.getElementById('rail-lit');
 
       var placeEl = document.getElementById('place');
       var sepEl = document.getElementById('placesep');
@@ -823,22 +1132,78 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
         placeEl.classList.add('is-on');
         if (sepEl) { sepEl.classList.add('is-on'); }
       }
+      this.sync();
+    },
+
+    sync: function () { phase(this.lit); },
+
+    render: function (d) {
+      var s = pad2(d.getHours()) + pad2(d.getMinutes());
+      for (var i = 0; i < 4; i++) { setLine(this.cells[i], s.charAt(i)); }
+      var ds = dateString(d);
+      if (this.date && this.date.textContent !== ds) { this.date.textContent = ds; }
+    }
+  });
+
+  registerView('count', {
+    // Sixty renders a minute instead of one. The only face here that costs a
+    // tick, and it costs it because it spells the seconds out.
+    period: 1000,
+    glance: [['hour', 92]],
+
+    mount: function () {
+      batons('kin-marks', 12, 34, 16, 'var(--k-marks)', 0.8);
+      this.hour = document.getElementById('kin-hour');
+      this.min = document.getElementById('kin-min');
+      this.sec = document.getElementById('kin-sec');
+      this.time = document.getElementById('kin-time');
+      this.secs = document.getElementById('kin-sec-t');
+      this.date = document.getElementById('date-count');
     },
 
     render: function (d) {
-      var p = phrase(d);
-      for (var i = 0; i < 3; i++) {
-        setLine(this.lines[i], p[i]);
-      }
-
-      // Day-first, the order actually used here and the order a board prints.
-      var ds = DAYS[d.getDay()] + '  ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
-      if (this.dateEl && ds !== this.lastDate) {
-        this.dateEl.textContent = ds;
-        this.lastDate = ds;
-      }
+      var m = d.getMinutes(), s = d.getSeconds();
+      rot(this.hour, ((d.getHours() % 12) + m / 60) / 12 * 360);
+      rot(this.min, m / 60 * 360);
+      rot(this.sec, s / 60 * 360);
+      var hm = pad2(d.getHours()) + ':' + pad2(m);
+      if (this.time && this.time.textContent !== hm) { this.time.textContent = hm; }
+      if (this.secs) { this.secs.textContent = pad2(s); }
+      var ds = dateString(d);
+      if (this.date && this.date.textContent !== ds) { this.date.textContent = ds; }
     }
   });
+
+  /* --------------------------------------------------------------------------
+     The face control. Three marks, one per face; the URL still overrides a
+     stored choice, exactly as the theme does.
+     ----------------------------------------------------------------------- */
+  var FACES = ['arc', 'rail', 'count'];
+
+  function markFace() {
+    var i = FACES.indexOf(activeName);
+    var marks = document.querySelectorAll('#ctl .fmark');
+    for (var j = 0; j < marks.length; j++) {
+      marks[j].classList.toggle('is-on', Number(marks[j].getAttribute('data-i')) === i);
+    }
+    root.setAttribute('data-face', activeName);
+  }
+
+  function setFace(name) {
+    if (!activate(name)) { return; }
+    boot.face = name;
+    boot.faceSource = 'toggle';
+    store.set('face', name);
+    markFace();
+    kick();
+  }
+
+  var faceBtn = document.getElementById('ctl-face');
+  if (faceBtn) {
+    faceBtn.addEventListener('click', function () {
+      setFace(FACES[(FACES.indexOf(activeName) + 1) % FACES.length]);
+    }, false);
+  }
 
   /* --------------------------------------------------------------------------
      Tick engine. The displayed value is a function of the clock, never of how
@@ -885,7 +1250,14 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
   }, 5000);
 
   /* Recovery hooks -- the STB throttles and suspends timers freely. */
-  function onWake() { kick(); }
+  function onWake() {
+    // A suspended CSS animation resumes wherever it was parked, so the faces
+    // that keep their seconds in CSS have to be re-phased against the clock.
+    if (activeView && activeView.sync) {
+      try { activeView.sync(); } catch (e) { noteError(e); }
+    }
+    kick();
+  }
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { onWake(); }
   }, false);
@@ -915,15 +1287,20 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
     boot.effective = want;
   }
 
-  var toggle = document.getElementById('dev-toggle');
-  if (toggle) {
-    toggle.addEventListener('click', function () {
-      boot.theme = (boot.effective === 'dark') ? 'light' : 'dark';
-      boot.source = 'toggle';
-      store.set('theme', boot.theme);
-      applyTheme();
-    }, false);
+  function flipTheme() {
+    boot.theme = (boot.effective === 'dark') ? 'light' : 'dark';
+    boot.source = 'toggle';
+    store.set('theme', boot.theme);
+    applyTheme();
   }
+
+  // Two ways in: the on-screen control, and the dev overlay's own button, which
+  // predates it and stays because ?dev=1 shrinks the faces out of the way.
+  var themeBtn = document.getElementById('ctl-theme');
+  if (themeBtn) { themeBtn.addEventListener('click', flipTheme, false); }
+
+  var toggle = document.getElementById('dev-toggle');
+  if (toggle) { toggle.addEventListener('click', flipTheme, false); }
 
   /* --------------------------------------------------------------------------
      Dev readout. Converts every hardware unknown into a number readable from
@@ -970,6 +1347,13 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
       Math.round(arcmin(mm, metres)) + "'@" + metres + 'm';
   }
 
+  // Each face names its own glance-scale element, because there is no longer one
+  // number that describes the page. Arc has no type at glance scale at all.
+  function glanceCell() {
+    var g = (activeView && activeView.glance) ? activeView.glance[0] : ['?', 0];
+    return g[1] ? apparent(g[0], g[1], 3.5) : g[0] + ' (no type at glance scale)';
+  }
+
   function devTick() {
     if (!readout) { return; }
     var dev = (window.devicePixelRatio || 1);
@@ -979,7 +1363,8 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
       cell('scale', '<b>k=' + (Math.round(state.k * 1000) / 1000) + '</b>'),
       cell('chrome', '<b>' + chromiumVersion() + '</b>'),
       cell('theme', boot.theme + '/' + boot.source + '=<b>' + boot.effective + '</b>'),
-      cell('view', activeName + ' @' + (periodMs() / 1000) + 's'),
+      cell('face', activeName + '/' + boot.faceSource +
+        ' @' + (periodMs() / 1000) + 's'),
       cell('up', hhmmss(Date.now() - state.bootedAt)),
       cell('drift', state.driftIndex + '/' + DRIFT_STEPS +
         ' ' + state.driftX + ',' + state.driftY),
@@ -987,8 +1372,7 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
         ' err' + state.errors),
       // Apparent size, which is what legibility depends on. §3 wants 20' for
       // comfortable reading; the clock should read many times that.
-      cell('apparent', '<b>' + apparent('hour', 168, 3.5) + '</b> &nbsp; ' +
-        apparent('lead', 96, 3.5) + ' &nbsp; ' +
+      cell('apparent', '<b>' + glanceCell() + '</b> &nbsp; ' +
         apparent('row', 44, 3.5) + ' &nbsp; (target 20\')', true),
       cell('reload', (state.breaker ? '<b>BREAKER</b>'
         : (state.dev ? 'off(dev)' : 'armed')) + ' n' + reloadLog().length)
@@ -1004,7 +1388,8 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
      ----------------------------------------------------------------------- */
   fit();
   applyTheme();
-  activate('clock');
+  if (!activate(boot.face)) { activate('arc'); }
+  markFace();
   kick();
 
   // WebView reports a stale innerHeight for a beat after load.
@@ -1027,6 +1412,7 @@ html[data-dev="1"] #safe { outline: 2px dashed var(--ink-dim); }
     state: state,
     views: views,
     activate: activate,
+    setFace: setFace,
     registerView: registerView,
     fit: fit,
     kick: kick,
